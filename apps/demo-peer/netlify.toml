@@ -1,0 +1,80 @@
+# Netlify configuration for Portside Booking Peer (static, zero build step).
+# Proxies shared /runtime/* assets under both /v1/runtime/* and /v2/runtime/* with status 200
+# so bridge/action-bridge.html (../runtime/action-bridge.js) resolves cleanly without duplicating runtime/.
+
+[[redirects]]
+  from = "/v1/runtime/*"
+  to = "/runtime/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/v2/runtime/*"
+  to = "/runtime/:splat"
+  status = 200
+
+# Scoped CORS headers for public agent artifacts under /v1/ and /v2/.
+# bridge/ directories intentionally have no X-Frame-Options or frame-ancestors restriction.
+[[headers]]
+  for = "/v1/agent-manifest.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v1/demo_peer_booking.network.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v1/links.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v1/agent-mcp.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v1/.well-known/nsdeploy.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v1/.well-known/nsdeploy-agent.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/agent-manifest.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/demo_peer_booking.network.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/links.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/agent-mcp.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/.well-known/nsdeploy.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/.well-known/nsdeploy-agent.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/runtime/sandbox-worker.js"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"

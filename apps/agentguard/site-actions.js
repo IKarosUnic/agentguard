@@ -141,9 +141,14 @@ class AgentGuardPage {
     const files = {};
     const headers = {};
     const manifestUrl = new URL("agent-manifest.json", baseUrl).href;
-    const manifestRes = await fetch(manifestUrl, { method: "GET", credentials: "omit" });
+    let manifestRes;
+    try {
+      manifestRes = await fetch(manifestUrl, { method: "GET", credentials: "omit" });
+    } catch (err) {
+      return { ok: false, error: err?.message || `Network error fetching ${manifestUrl}` };
+    }
     if (!manifestRes.ok) {
-      throw new Error(`HTTP ${manifestRes.status} fetching ${manifestUrl}`);
+      return { ok: false, error: `HTTP ${manifestRes.status} fetching ${manifestUrl}` };
     }
     const manifestText = await manifestRes.text();
     files["agent-manifest.json"] = manifestText;
@@ -154,14 +159,23 @@ class AgentGuardPage {
       ...(csp ? { "content-security-policy": csp } : {}),
     };
 
-    const manifest = JSON.parse(manifestText);
+    let manifest;
+    try {
+      manifest = JSON.parse(manifestText);
+    } catch (err) {
+      return { ok: false, error: `Malformed JSON in ${manifestUrl}: ${err?.message || "parse error"}` };
+    }
     const networks = Array.isArray(manifest?.networks) ? manifest.networks : [];
     for (const net of networks) {
       if (typeof net?.hocon === "string") {
         const rel = net.hocon.replace(/^\.?\//, "");
-        const res = await fetch(new URL(rel, baseUrl).href, { method: "GET", credentials: "omit" });
-        if (res.ok) {
-          files[rel] = await res.text();
+        try {
+          const res = await fetch(new URL(rel, baseUrl).href, { method: "GET", credentials: "omit" });
+          if (res.ok) {
+            files[rel] = await res.text();
+          }
+        } catch {
+          // Network artifact unreachable
         }
       }
     }
@@ -177,7 +191,7 @@ class AgentGuardPage {
         // Optional artifact unavailable
       }
     }
-    return { files, headers };
+    return { ok: true, files, headers };
   }
 
   async loadAndAuditFiles(files, { label = "Local Folder", source = "local", origin = "", networkUrl = "", httpHeaders = {}, offlineFallback = false, fetchNotice = "" } = {}) {
@@ -251,8 +265,8 @@ class AgentGuardPage {
     }
 
     if (requested === "demo-v1") {
-      try {
-        const fetched = await this._fetchBundleFromBase(DEMO_PEER_V1_BASE);
+      const fetched = await this._fetchBundleFromBase(DEMO_PEER_V1_BASE);
+      if (fetched.ok) {
         return this.loadAndAuditFiles(fetched.files, {
           label: "Portside Booking Peer (v1 Clean)",
           source: "demo-v1",
@@ -262,21 +276,20 @@ class AgentGuardPage {
           offlineFallback: false,
           fetchNotice: `Loaded live from ${DEMO_PEER_V1_BASE}`,
         });
-      } catch (err) {
-        return this.loadAndAuditFiles(buildFallbackDemoV1Files(), {
-          label: "Portside Booking Peer (v1 Clean)",
-          source: "demo-v1",
-          origin: DEMO_PEER_ORIGIN,
-          networkUrl: DEMO_PEER_V1_URL,
-          offlineFallback: true,
-          fetchNotice: `Live cross-origin fetch unavailable (${err?.message || "network error"}). Showing embedded offline fallback fixture.`,
-        });
       }
+      return this.loadAndAuditFiles(buildFallbackDemoV1Files(), {
+        label: "Portside Booking Peer (v1 Clean)",
+        source: "demo-v1",
+        origin: DEMO_PEER_ORIGIN,
+        networkUrl: DEMO_PEER_V1_URL,
+        offlineFallback: true,
+        fetchNotice: `Live cross-origin fetch unavailable (${fetched.error || "network error"}). Showing embedded offline fallback fixture.`,
+      });
     }
 
     if (requested === "demo-v2") {
-      try {
-        const fetched = await this._fetchBundleFromBase(DEMO_PEER_V2_BASE);
+      const fetched = await this._fetchBundleFromBase(DEMO_PEER_V2_BASE);
+      if (fetched.ok) {
         return this.loadAndAuditFiles(fetched.files, {
           label: "Portside Booking Peer (v2 Drifted)",
           source: "demo-v2",
@@ -286,16 +299,15 @@ class AgentGuardPage {
           offlineFallback: false,
           fetchNotice: `Loaded live from ${DEMO_PEER_V2_BASE} (compared against pinned v1 network key)`,
         });
-      } catch (err) {
-        return this.loadAndAuditFiles(buildFallbackDemoV2Files(), {
-          label: "Portside Booking Peer (v2 Drifted)",
-          source: "demo-v2",
-          origin: DEMO_PEER_ORIGIN,
-          networkUrl: DEMO_PEER_V1_URL,
-          offlineFallback: true,
-          fetchNotice: `Live cross-origin fetch unavailable (${err?.message || "network error"}). Showing embedded offline fallback fixture.`,
-        });
       }
+      return this.loadAndAuditFiles(buildFallbackDemoV2Files(), {
+        label: "Portside Booking Peer (v2 Drifted)",
+        source: "demo-v2",
+        origin: DEMO_PEER_ORIGIN,
+        networkUrl: DEMO_PEER_V1_URL,
+        offlineFallback: true,
+        fetchNotice: `Live cross-origin fetch unavailable (${fetched.error || "network error"}). Showing embedded offline fallback fixture.`,
+      });
     }
 
     // Default: self-audit AgentGuard's own published artifacts
@@ -303,8 +315,8 @@ class AgentGuardPage {
       ? new URL("./", globalThis.location.href).href
       : "";
     if (selfBase) {
-      try {
-        const fetched = await this._fetchBundleFromBase(selfBase);
+      const fetched = await this._fetchBundleFromBase(selfBase);
+      if (fetched.ok) {
         return this.loadAndAuditFiles(fetched.files, {
           label: "AgentGuard (Self-Audit)",
           source: "self",
@@ -314,8 +326,6 @@ class AgentGuardPage {
           offlineFallback: false,
           fetchNotice: `Loaded live from ${selfBase}`,
         });
-      } catch {
-        // Fallback below for file:// or test contexts
       }
     }
 

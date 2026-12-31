@@ -295,6 +295,14 @@ function wireUi() {
       const u = new URL(raw);
       const base = u.href.endsWith("/") ? u.href : `${u.origin}${u.pathname.replace(/[^/]*$/, "")}`;
       const fetched = await App.page._fetchBundleFromBase(base);
+      if (!fetched.ok) {
+        renderAll({
+          ...App.page.getViewState(),
+          offlineFallback: true,
+          fetchNotice: `Could not fetch ${raw} directly (${fetched.error || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
+        });
+        return;
+      }
       await App.page.loadAndAuditFiles(fetched.files, {
         label: raw,
         source: "url",

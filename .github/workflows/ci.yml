@@ -21,8 +21,5 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify vendored upstream runtimes
-        run: npm run verify:runtime
-
-      - name: Run smoke and unit tests
-        run: npm test
+      - name: Verify runtime, vendor sync, and test suite
+        run: npm run check
