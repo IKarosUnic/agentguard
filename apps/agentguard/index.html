@@ -20,15 +20,55 @@
           </svg>
           <div>
             <h1>AgentGuard Suite</h1>
-            <p>Security Auditor, Anti-Drift Pinner &amp; Browser Shield for the Open Agentic Web (MVP Profile 0.3)</p>
+            <p id="brand-subtitle">Check if any AI-ready website is safe before you trust it.</p>
           </div>
         </div>
         <div class="topbar-actions">
-          <button id="btn-audit-self" type="button" class="btn btn-primary">Audit Self</button>
-          <a href="#assistant" class="btn">Jump to Assistant</a>
+          <div class="segmented" role="group" aria-label="View mode">
+            <button id="btn-mode-simple" type="button" class="seg-btn" aria-pressed="true">Simple</button>
+            <button id="btn-mode-tech" type="button" class="seg-btn" aria-pressed="false">Technical</button>
+          </div>
+          <div class="segmented" role="group" aria-label="Language">
+            <button id="btn-lang-en" type="button" class="seg-btn" aria-pressed="true">EN</button>
+            <button id="btn-lang-es" type="button" class="seg-btn" aria-pressed="false">ES</button>
+          </div>
+          <button id="btn-audit-self" type="button" class="btn btn-primary btn-sm">Audit Self</button>
+          <a id="link-jump-assistant" href="#assistant" class="btn btn-sm">Chat</a>
         </div>
       </header>
 
+      <section id="simple-view" class="simple-view" aria-label="Simple Safety Check">
+        <div class="simple-hero">
+          <h2 id="simple-heading">Is this AI website safe to use?</h2>
+          <p id="simple-subtitle" class="muted">Paste a website link or try a sample below. We explain what we find in plain language, no security degree required.</p>
+          <div class="prompt-bar">
+            <input id="simple-url-input" type="url" placeholder="Paste a website URL, e.g. https://agentguard-demo-peer.netlify.app/v1/" aria-label="Website URL to check" />
+            <button id="btn-simple-check" type="button" class="btn btn-primary">Check Site</button>
+          </div>
+          <div class="chip-row" role="group" aria-label="Quick checks">
+            <button id="chip-self" type="button" class="chip">Check this site</button>
+            <button id="chip-safe" type="button" class="chip">Try a safe site</button>
+            <button id="chip-tampered" type="button" class="chip">Try a tampered site</button>
+            <button id="chip-replay" type="button" class="chip">Test 8 safety shields</button>
+            <button id="chip-folder" type="button" class="chip">Check local folder</button>
+          </div>
+        </div>
+
+        <article id="simple-verdict" class="verdict-card verdict-idle" aria-live="polite">
+          <div class="verdict-head">
+            <span id="verdict-badge" class="pill pill-unsigned">Ready to check</span>
+            <span id="verdict-score" class="verdict-score">--</span>
+          </div>
+          <h3 id="verdict-headline" class="verdict-headline">Pick a quick test above or paste any public HTTPS website link.</h3>
+          <ul id="verdict-bullets" class="verdict-bullets"></ul>
+          <p id="verdict-replay" class="verdict-replay hidden"></p>
+          <div class="verdict-actions">
+            <button id="btn-open-tech" type="button" class="btn btn-accent btn-sm">Inspect Technical Details (5 Tabs)</button>
+          </div>
+        </article>
+      </section>
+
+      <div id="technical-workbench" class="hidden">
       <section class="entry-bar" aria-label="Load site bundle or demo peer">
         <div class="entry-card">
           <label for="folder-input">1. Load Local Folder (no CORS, zero upload)</label>
@@ -210,10 +250,11 @@
           <pre id="pack-content" class="code-block">Load or audit a site to generate its Hardening Pack.</pre>
         </section>
       </main>
+      </div>
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Ask AgentGuard Assistant (Optional BYOK)</h2>
-        <p class="muted">Optional — all five workbench tabs above work immediately with zero API key. To chat, provide your own CORS-enabled key (OpenRouter, Gemini API, Otari, or any OpenAI-compatible endpoint) in settings below.</p>
+        <h2 id="assistant-heading">Ask the Assistant (Optional)</h2>
+        <p id="assistant-desc" class="muted">Everything above works instantly with no API key. Add your own key in settings below if you want to chat with our helper.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this stays, all workbench tabs still work directly.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>

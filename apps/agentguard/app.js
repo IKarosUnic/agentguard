@@ -1,11 +1,25 @@
 // AgentGuard Workbench UI controller (pure static ESM, zero build step).
 
 import { renderAgentGraph } from "./graph-view.js";
+import { STRINGS, buildSimpleVerdict } from "./i18n.js";
 import { App, OVERSIZED_DEMO_PAYLOAD } from "./site-actions.js";
 import { AssistantMount } from "./site.js";
 
 const TEXT_EXTS = [".json", ".js", ".mjs", ".html", ".hocon", ".css", ".toml", ".txt", ".md"];
+const VIEW_MODE_KEY = "agentguard.viewMode.v1";
+const LANG_KEY = "agentguard.lang.v1";
 let activePackIndex = 0;
+let viewMode = "simple";
+let currentLang = "en";
+
+try {
+  const savedMode = globalThis.localStorage?.getItem(VIEW_MODE_KEY);
+  if (savedMode === "simple" || savedMode === "tech") viewMode = savedMode;
+  const savedLang = globalThis.localStorage?.getItem(LANG_KEY);
+  if (savedLang === "en" || savedLang === "es") currentLang = savedLang;
+} catch {
+  // Ignore storage restrictions
+}
 
 function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -283,7 +297,75 @@ function renderHardeningTab(state) {
   }
 }
 
+function applyViewMode() {
+  const simpleEl = document.querySelector("#simple-view");
+  const techEl = document.querySelector("#technical-workbench");
+  const btnSimple = document.querySelector("#btn-mode-simple");
+  const btnTech = document.querySelector("#btn-mode-tech");
+  if (simpleEl) simpleEl.classList.toggle("hidden", viewMode !== "simple");
+  if (techEl) techEl.classList.toggle("hidden", viewMode !== "tech");
+  if (btnSimple) btnSimple.setAttribute("aria-pressed", String(viewMode === "simple"));
+  if (btnTech) btnTech.setAttribute("aria-pressed", String(viewMode === "tech"));
+}
+
+function applyLanguage() {
+  const t = STRINGS[currentLang];
+  const setText = (sel, val) => { const n = document.querySelector(sel); if (n) n.textContent = val; };
+  setText("#brand-subtitle", t.brandSubtitle);
+  setText("#btn-mode-simple", t.modeSimple);
+  setText("#btn-mode-tech", t.modeTech);
+  setText("#link-jump-assistant", t.jumpAssistant);
+  setText("#simple-heading", t.heroTitle);
+  setText("#simple-subtitle", t.heroSubtitle);
+  const urlIn = document.querySelector("#simple-url-input");
+  if (urlIn) urlIn.setAttribute("placeholder", t.urlPlaceholder);
+  setText("#btn-simple-check", t.checkBtn);
+  setText("#chip-self", t.chipSelf);
+  setText("#chip-safe", t.chipSafe);
+  setText("#chip-tampered", t.chipTampered);
+  setText("#chip-replay", t.chipReplay);
+  setText("#chip-folder", t.chipFolder);
+  setText("#btn-open-tech", t.openTechBtn);
+  setText("#assistant-heading", t.assistantTitle);
+  setText("#assistant-desc", t.assistantDesc);
+  document.querySelector("#btn-lang-en")?.setAttribute("aria-pressed", String(currentLang === "en"));
+  document.querySelector("#btn-lang-es")?.setAttribute("aria-pressed", String(currentLang === "es"));
+  renderSimpleView(App.page.getViewState());
+}
+
+function renderSimpleView(state) {
+  const card = document.querySelector("#simple-verdict");
+  const badge = document.querySelector("#verdict-badge");
+  const scoreEl = document.querySelector("#verdict-score");
+  const headEl = document.querySelector("#verdict-headline");
+  const listEl = document.querySelector("#verdict-bullets");
+  const replayEl = document.querySelector("#verdict-replay");
+  if (!card || !badge || !scoreEl || !headEl || !listEl || !replayEl) return;
+
+  const v = buildSimpleVerdict(state, currentLang);
+  card.className = `verdict-card verdict-${v.level}`;
+  badge.className =
+    v.level === "safe"
+      ? "pill pill-pass"
+      : v.level === "caution"
+        ? "pill pill-medium"
+        : v.level === "danger"
+          ? "pill pill-critical"
+          : "pill pill-unsigned";
+  badge.textContent = v.badge;
+  scoreEl.textContent = v.scoreText;
+  headEl.textContent = v.headline;
+  listEl.replaceChildren(...v.bullets.map((b) => el("li", { textContent: b })));
+  if (v.replaySummary) {
+    replayEl.textContent = v.replaySummary;
+    replayEl.classList.remove("hidden");
+  } else {
+    replayEl.classList.add("hidden");
+  }
+}
+
 function renderAll(state) {
+  renderSimpleView(state);
   const banner = document.querySelector("#fetch-banner");
   if (state.fetchNotice) {
     banner.textContent = state.fetchNotice;
@@ -339,6 +421,40 @@ async function handleFileList(fileList) {
 }
 
 function wireUi() {
+  // Mode & language toggles
+  const setMode = (mode) => {
+    viewMode = mode;
+    try { globalThis.localStorage?.setItem(VIEW_MODE_KEY, mode); } catch { /* ignore */ }
+    applyViewMode();
+  };
+  const setLang = (lang) => {
+    currentLang = lang;
+    try { globalThis.localStorage?.setItem(LANG_KEY, lang); } catch { /* ignore */ }
+    applyLanguage();
+  };
+  document.querySelector("#btn-mode-simple")?.addEventListener("click", () => setMode("simple"));
+  document.querySelector("#btn-mode-tech")?.addEventListener("click", () => setMode("tech"));
+  document.querySelector("#btn-open-tech")?.addEventListener("click", () => setMode("tech"));
+  document.querySelector("#btn-lang-en")?.addEventListener("click", () => setLang("en"));
+  document.querySelector("#btn-lang-es")?.addEventListener("click", () => setLang("es"));
+
+  // Simple View prompt bar & chips
+  const runSimpleUrl = () => {
+    const val = document.querySelector("#simple-url-input")?.value.trim();
+    if (!val) return;
+    document.querySelector("#url-input").value = val;
+    document.querySelector("#btn-audit-url").click();
+  };
+  document.querySelector("#btn-simple-check")?.addEventListener("click", runSimpleUrl);
+  document.querySelector("#simple-url-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); runSimpleUrl(); }
+  });
+  document.querySelector("#chip-self")?.addEventListener("click", () => App.page.inspectSiteBundle({ source: "self" }));
+  document.querySelector("#chip-safe")?.addEventListener("click", () => App.page.inspectSiteBundle({ source: "demo-v1" }));
+  document.querySelector("#chip-tampered")?.addEventListener("click", () => App.page.inspectSiteBundle({ source: "demo-v2" }));
+  document.querySelector("#chip-replay")?.addEventListener("click", () => App.page.runChaosReplay());
+  document.querySelector("#chip-folder")?.addEventListener("click", () => document.querySelector("#folder-input")?.click());
+
   // Tabs
   for (const btn of document.querySelectorAll(".tab-btn")) {
     btn.addEventListener("click", () => {
@@ -504,5 +620,7 @@ function wireUi() {
 
 App.page.onChange(renderAll);
 wireUi();
+applyViewMode();
+applyLanguage();
 renderOversizedPreview();
 App.page.inspectSiteBundle({ source: "self" });

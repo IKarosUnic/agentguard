@@ -49,6 +49,28 @@
           <a class="btn btn-danger" href="./v2/">Open v2 Drifted Site</a>
         </article>
       </section>
+
+      <section class="grid" style="margin-top:20px;">
+        <article class="card">
+          <div class="card-head">
+            <span class="pill pill-risky">Live Network Trap</span>
+            <code>/v2/redirect-trap</code>
+          </div>
+          <h2>Cross-Origin Redirect Demo</h2>
+          <p class="notice">Returns a real HTTP <code>302</code> redirect to another origin so AgentGuard can test fail-closed redirect detection (<code>AG-GRF-005</code>).</p>
+          <a class="btn" href="./v2/redirect-trap">Test Redirect Trap</a>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <span class="pill pill-clean">Netlify Function</span>
+            <code>/v2/slow-peer?ms=1500</code>
+          </div>
+          <h2>Slow Peer Timeout Demo</h2>
+          <p class="notice">Waits <code>200–4000ms</code> before responding so AgentGuard Shield can demonstrate real timeouts with <code>unknownOutcome: true</code> and zero retries.</p>
+          <a class="btn" href="./v2/slow-peer?ms=1500">Test Slow Peer (1.5s)</a>
+        </article>
+      </section>
     </main>
   </body>
 </html>

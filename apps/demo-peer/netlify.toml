@@ -2,6 +2,9 @@
 # Proxies shared /runtime/* assets under both /v1/runtime/* and /v2/runtime/* with status 200
 # so bridge/action-bridge.html (../runtime/action-bridge.js) resolves cleanly without duplicating runtime/.
 
+[functions]
+  directory = "netlify/functions"
+
 [[redirects]]
   from = "/v1/runtime/*"
   to = "/runtime/:splat"
@@ -11,6 +14,19 @@
   from = "/v2/runtime/*"
   to = "/runtime/:splat"
   status = 200
+
+# Live network-trap demo endpoints for real HTTP redirect and timeout verification.
+[[redirects]]
+  from = "/v2/redirect-trap"
+  to = "https://example.org/untrusted-redirect"
+  status = 302
+  force = true
+
+[[redirects]]
+  from = "/v2/slow-peer"
+  to = "/.netlify/functions/slow-peer"
+  status = 200
+  force = true
 
 # Scoped CORS headers for public agent artifacts under /v1/ and /v2/.
 # bridge/ directories intentionally have no X-Frame-Options or frame-ancestors restriction.
