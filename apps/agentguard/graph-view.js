@@ -13,14 +13,14 @@ function svgEl(tag, attrs = {}) {
 
 function nodeColor(node) {
   switch (node.kind) {
-    case "front_agent": return "#1d4ed8";
-    case "agent": return "#0f766e";
+    case "front_agent": return "#0f4c5c";
+    case "agent": return "#334155";
     case "site_action":
-      if (node.effect === "irreversible") return "#b91c1c";
+      if (node.effect === "irreversible") return "#991b1b";
       if (node.effect === "write") return "#b45309";
-      return "#15803d";
+      return "#166534";
     case "peer_url":
-    case "mcp": return "#6d28d9";
+    case "mcp": return "#1e3a5f";
     case "coded_tool": return "#475569";
     case "unresolved": return "#991b1b";
     default: return "#334155";
@@ -84,7 +84,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
   });
 
   const defs = svgEl("defs");
-  for (const [id, color] of [["arrow-std", "#64748b"], ["arrow-taint", "#f59e0b"]]) {
+  for (const [id, color] of [["arrow-std", "#64748b"], ["arrow-taint", "#b45309"]]) {
     const marker = svgEl("marker", {
       id,
       viewBox: "0 0 10 10",
@@ -102,7 +102,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
   // Column labels
   const labels = ["Front Agent", "Specialists", "External (Untrusted)", "Actions / Tools"];
   labels.forEach((lbl, idx) => {
-    const t = svgEl("text", { x: colX[idx], y: 20, "text-anchor": "middle", fill: "#94a3b8", "font-size": 11, "font-weight": 600 });
+    const t = svgEl("text", { x: colX[idx], y: 20, "text-anchor": "middle", fill: "#475569", "font-size": 11, "font-weight": 600 });
     t.textContent = lbl;
     svg.append(t);
   });
@@ -120,7 +120,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
       y1: a.y,
       x2: b.x - 76,
       y2: b.y,
-      stroke: isTaintEdge ? "#f59e0b" : "#475569",
+      stroke: isTaintEdge ? "#b45309" : "#94a3b8",
       "stroke-width": isTaintEdge ? 2.5 : 1.5,
       "stroke-dasharray": isTaintEdge ? "6 4" : "",
       "marker-end": isTaintEdge ? "url(#arrow-taint)" : "url(#arrow-std)",
@@ -139,7 +139,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
         height: 40,
         rx: 8,
         fill: nodeColor(node),
-        stroke: taintedAgents.has(node.id) ? "#fbbf24" : "#cbd5e1",
+        stroke: taintedAgents.has(node.id) ? "#d97706" : "#e2e8f0",
         "stroke-width": taintedAgents.has(node.id) ? 2.5 : 1,
       })
     );

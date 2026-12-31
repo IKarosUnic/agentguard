@@ -12,10 +12,14 @@ const skillDir = join(repoRoot, 'skills', 'build-secure-agentic-site');
 const EXPECTED_FILES = [
   'SKILL.md',
   'references/security-checklist.md',
+  'references/design-and-ux.md',
   'templates/site-actions.shielded.js',
   'templates/bridge-actions.public-read.js',
   'templates/vercel.json.template',
   'templates/netlify.toml.template',
+  'templates/index.html.template',
+  'templates/styles.css.template',
+  'templates/assistant.css.template',
 ];
 
 const SECRET_PREFIX_RES = [
@@ -41,7 +45,7 @@ function parseFrontmatter(markdown) {
   return { fields, body: match[2] };
 }
 
-test('build-secure-agentic-site skill contains all 6 required files', () => {
+test('build-secure-agentic-site skill contains all 10 required files', () => {
   for (const rel of EXPECTED_FILES) {
     assert.ok(existsSync(join(skillDir, rel)), `Missing skill file: ${rel}`);
   }
@@ -67,6 +71,7 @@ test('SKILL.md frontmatter, length, dash style, and hygiene checks pass', () => 
   for (const [label, text] of [
     ['SKILL.md', skillMd],
     ['references/security-checklist.md', checklistMd],
+    ['references/design-and-ux.md', readFileSync(join(skillDir, 'references', 'design-and-ux.md'), 'utf8')],
   ]) {
     assert.doesNotMatch(text, /\bTODO\b/, `${label} must not contain unresolved TODO markers`);
     assert.doesNotMatch(text, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, `${label} must not contain private key headers`);
@@ -164,4 +169,28 @@ test('JS templates pass node --check, are safe, and keep bridge strictly public 
     'bridge-actions.public-read.js must never expose write/irreversible actions to "*"'
   );
   assert.match(bridgeSrc, /effect\s*:\s*["']read["']/);
+});
+
+test('visual templates satisfy semantic HTML, zero-CDN, token, and accessibility rules', () => {
+  const html = readFileSync(join(skillDir, 'templates', 'index.html.template'), 'utf8');
+  assert.match(html, /^<!doctype html>/i);
+  assert.match(html, /<meta\s+name="viewport"/i);
+  assert.match(html, /<main\b/i);
+  const h1Matches = html.match(/<h1\b/gi) || [];
+  assert.equal(h1Matches.length, 1, 'index.html.template must contain exactly one <h1>');
+  assert.doesNotMatch(html, /<script\b[^>]*\bsrc=["']https?:\/\//i, 'index.html.template must not load external scripts');
+  assert.doesNotMatch(html, /<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']https?:\/\//i, 'index.html.template must not load external stylesheets');
+  assert.doesNotMatch(html, /\bon[a-z]+\s*=/i, 'index.html.template must not contain inline event handlers');
+
+  const styles = readFileSync(join(skillDir, 'templates', 'styles.css.template'), 'utf8');
+  assert.match(styles, /:root\s*\{/);
+  assert.match(styles, /--primary:/);
+  assert.match(styles, /:focus-visible/);
+  assert.match(styles, /prefers-reduced-motion/);
+
+  const assistant = readFileSync(join(skillDir, 'templates', 'assistant.css.template'), 'utf8');
+  assert.match(assistant, /--ns-primary:/);
+  assert.match(assistant, /var\(--primary/);
+  assert.match(assistant, /:focus-visible/);
+  assert.match(assistant, /prefers-reduced-motion/);
 });

@@ -91,7 +91,7 @@ export function registerActions(actions) {
 ```
 
 ### 5. Reusable Agent Skill (`skills/build-secure-agentic-site/`)
-Point a coding agent at [`skills/build-secure-agentic-site/SKILL.md`](skills/build-secure-agentic-site/SKILL.md) to scaffold a new secure-by-default Open Agentic Website or harden an existing one. The skill references upstream `skills/agentify-website/runtime/` without duplicating it, includes a full MVP Profile 0.3 + patched-runtime security checklist, and provides ready-to-drop templates for shielded actions, public read-only bridges, Vercel, and Netlify.
+Point a coding agent at [`skills/build-secure-agentic-site/SKILL.md`](skills/build-secure-agentic-site/SKILL.md) to scaffold a new secure-by-default Open Agentic Website or harden an existing one. The skill references upstream `skills/agentify-website/runtime/` without duplicating it, includes both a full MVP Profile 0.3 + patched-runtime security checklist and a calm design/UX guide (`references/design-and-ux.md`), and provides 7 ready-to-drop templates (HTML, CSS, assistant theming, shielded actions, public read-only bridges, Vercel, and Netlify).
 
 ### 6. Ubuntu Conformance Workflow (Google Chrome `.deb`)
 Copy [`.github/workflows/conformance.yml`](.github/workflows/conformance.yml) into your repo to run upstream `conformance/check_site.mjs` on `ubuntu-latest` with official Google Chrome `.deb` (not Snap) and upload `conformance-report.json`.
@@ -100,7 +100,7 @@ Copy [`.github/workflows/conformance.yml`](.github/workflows/conformance.yml) in
 
 | Check | Target | Result |
 | --- | --- | --- |
-| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 63/63 tests passed (incl. `skill.test.mjs`) |
+| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 64/64 tests passed (incl. `skill.test.mjs`) |
 | **Conformance #2** (`ubuntu-latest`, Chrome `.deb`) | `https://agentguard-pink.vercel.app/` (`--scripted-only`) | **PASS** (`P2` skipped as `INFO`) |
 | **`verify:live`** (cross-origin HTTPS) | Vercel + Netlify | **25/25 required PASS**, 0 failed, 4 subpath `.well-known` `INFO` |
 | **`check_partner.mjs`** (bidirectional HTTPS) | `agentguard ↔ demo-peer v1` & `→ v2` | **PASS** (`EXIT 0` all directions) |

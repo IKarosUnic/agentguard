@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Site Name - Clear Value Proposition</title>
+    <meta name="description" content="Concise one-sentence summary of what your site does and how its browser-native assistant helps visitors." />
+    <meta property="og:title" content="Your Site Name" />
+    <meta property="og:description" content="Concise one-sentence summary for link previews." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f4c5c'/%3E%3Cpath d='M16 6l8 3.5v6.5c0 4.9-3.4 9.2-8 10.5-4.6-1.3-8-5.6-8-10.5V9.5L16 6z' fill='%23ffffff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./assistant.css" />
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="Your Site Name home">
+          <svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#0f4c5c" />
+            <path d="M16 6l8 3.5v6.5c0 4.9-3.4 9.2-8 10.5-4.6-1.3-8-5.6-8-10.5V9.5L16 6z" fill="#ffffff" />
+          </svg>
+          <span class="brand-name">Your Site Name</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary">
+          <a href="#capabilities">Capabilities</a>
+          <a href="#process">How It Works</a>
+          <a href="#assistant" class="btn btn-primary btn-sm">Open Assistant</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="hero" id="top">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">Open Agentic Web &middot; MVP Profile 0.3</p>
+            <h1>State the concrete visitor outcome in one crisp headline</h1>
+            <p class="lead">Explain what visitors can verify or accomplish here, how data stays in their browser, and why risky actions always require explicit confirmation.</p>
+            <div class="hero-actions">
+              <a href="#assistant" class="btn btn-primary">Try the Assistant</a>
+              <a href="#capabilities" class="btn btn-quiet">Review Capabilities</a>
+            </div>
+          </div>
+          <aside class="hero-panel" aria-label="Site trust summary">
+            <h2 class="panel-title">Security &amp; Trust Defaults</h2>
+            <dl class="fact-list">
+              <div><dt>Runtime</dt><dd>Static ESM, zero build step</dd></div>
+              <div><dt>API Keys</dt><dd>Visitor BYOK stays in browser</dd></div>
+              <div><dt>Writes</dt><dd>Explicit confirmation dialog</dd></div>
+              <div><dt>Peer Policy</dt><dd>Closed allow-list only</dd></div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <section class="credibility-strip" aria-label="Site facts">
+        <div class="container strip-grid">
+          <div class="strip-item"><span class="strip-label">Architecture</span><strong class="strip-value">Zero dependencies</strong></div>
+          <div class="strip-item"><span class="strip-label">Bridge Scope</span><strong class="strip-value">Read-only public</strong></div>
+          <div class="strip-item"><span class="strip-label">Integrity</span><strong class="strip-value">SHA-256 &amp; Ed25519</strong></div>
+        </div>
+      </section>
+
+      <section class="section" id="capabilities">
+        <div class="container">
+          <h2>Capabilities</h2>
+          <p class="section-intro">List concrete actions your site exposes instead of vague marketing claims.</p>
+          <ul class="ruled-list">
+            <li class="ruled-row">
+              <strong>Read public catalog</strong>
+              <span class="muted">Returns verified, non-personal public records with strict JSON schema validation.</span>
+            </li>
+            <li class="ruled-row">
+              <strong>Validate before acting</strong>
+              <span class="muted">Runs a read-only pre-check and returns structured refusals instead of throwing errors.</span>
+            </li>
+            <li class="ruled-row">
+              <strong>Confirm irreversible actions</strong>
+              <span class="muted">Displays exact details in a native confirmation dialog before changing state.</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section section-subtle" id="process">
+        <div class="container">
+          <h2>How It Works</h2>
+          <ol class="steps-list">
+            <li><span class="step-num">01</span><div><strong>Inspect public data</strong><p class="muted">Visitors browse the page normally with zero account or API key required.</p></div></li>
+            <li><span class="step-num">02</span><div><strong>Use the optional assistant</strong><p class="muted">Connect a CORS-enabled BYOK provider to ask grounded questions using site tools.</p></div></li>
+            <li><span class="step-num">03</span><div><strong>Approve every change</strong><p class="muted">Irreversible actions and partner calls always pause for explicit visitor approval.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section assistant" id="assistant" aria-labelledby="assistant-heading">
+        <div class="container">
+          <h2 id="assistant-heading">Site Assistant (Optional BYOK)</h2>
+          <p class="section-intro">Core page content works without an API key. Add a CORS-enabled provider key in settings to chat with grounded site tools.</p>
+          <p id="assistant-status" class="status-note" role="status">Connecting assistant...</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Your Site Name &middot; Built with zero runtime dependencies</span>
+        <a href="./agent-manifest.json">Agent Manifest</a>
+      </div>
+    </footer>
+  </body>
+</html>

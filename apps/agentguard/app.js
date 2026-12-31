@@ -72,7 +72,7 @@ function renderFindings(state) {
         ]);
         const loc = el("div", { className: "muted", textContent: `Location: ${f.location}${f.evidence ? ` · Evidence: ${f.evidence}` : ""}` });
         const msg = el("p", { style: "margin:6px 0;", textContent: f.message });
-        const rem = el("p", { style: "margin:6px 0;color:#bbf7d0;", textContent: `Fix: ${f.remediation}` });
+        const rem = el("p", { className: "finding-fix", textContent: `Fix: ${f.remediation}` });
         const copyBtn = el("button", {
           type: "button",
           className: "btn btn-sm",

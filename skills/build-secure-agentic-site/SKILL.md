@@ -19,24 +19,34 @@ In the steps below, `SKILL_DIR` is `skills/build-secure-agentic-site`, `SITE_DIR
 
 ## Workflow
 
-### 1. Copy Unmodified Runtime & Vendor Shield
+Choose **Mode A (New Site from Scratch)** or **Mode B (Harden an Existing Site)**.
 
-Copy the upstream browser runtime verbatim into `SITE_DIR/runtime/` (do **not** edit it):
+### Mode A: Design & Scaffold a New Site
+
+1. Copy the unmodified upstream browser runtime verbatim into `SITE_DIR/runtime/` (never copy it into this skill or edit it):
 
 ```bash
 cp -R "$UPSTREAM_DIR/skills/agentify-website/runtime" "$SITE_DIR/runtime"
 ```
 
-Vendor the browser-safe shield module so `SITE_DIR` deploys standalone with zero bundler:
+2. Vendor the browser-safe shield module so `SITE_DIR` deploys standalone with zero bundler:
 
 ```bash
 mkdir -p "$SITE_DIR/vendor/agentguard-shield"
 cp -R packages/agentguard-shield/src/* "$SITE_DIR/vendor/agentguard-shield/"
 ```
 
-Optionally copy `packages/agentguard-core/src/*` into `SITE_DIR/vendor/agentguard-core/` if your site needs in-browser auditing, pinning, or Ed25519 verification.
+3. Build a clean, accessible UI using the visual templates and [`references/design-and-ux.md`](references/design-and-ux.md):
 
-### 2. Design a Least-Privilege Network
+- Copy [`templates/index.html.template`](templates/index.html.template) to `SITE_DIR/index.html` and customize the profession archetype, headline, capabilities, and honest trust facts (no fabricated numbers, zero external CDNs).
+- Copy [`templates/styles.css.template`](templates/styles.css.template) to `SITE_DIR/styles.css` and adjust `:root` palette tokens to match the site's industry.
+- Copy [`templates/assistant.css.template`](templates/assistant.css.template) to `SITE_DIR/assistant.css` so the embedded assistant inherits `:root` tokens with zero visual seam.
+
+### Mode B: Harden & Theme an Existing Site
+
+Keep existing content and routes intact, copy/verify unmodified `runtime/`, vendor `packages/agentguard-shield/src/`, and add [`templates/assistant.css.template`](templates/assistant.css.template) mapped to the host site's existing `:root` tokens so the assistant integrates cleanly. Follow the anti-slop and visual QA rules in [`references/design-and-ux.md`](references/design-and-ux.md).
+
+### 1. Design a Least-Privilege Network
 
 Before writing `agent-manifest.json` and `<network_name>.hocon`, apply these defaults:
 
@@ -89,6 +99,7 @@ Choose the template matching your static host:
 - **Netlify / Cloudflare Pages:** copy [`templates/netlify.toml.template`](templates/netlify.toml.template) to `SITE_DIR/netlify.toml` (or mirror the same rules in `_headers`) and replace `<network_name>` and placeholder origins.
 
 Confirm all three hosting invariants:
+
 1. `Access-Control-Allow-Origin: *` is scoped **only** to public agent artifacts (including `/agentguard-signature.json`), never globally to `/*`.
 2. `/runtime/sandbox-worker.js` sends `Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'`.
 3. `bridge/` paths do **not** send `X-Frame-Options` or a restrictive `frame-ancestors` directive.
@@ -173,6 +184,7 @@ For continuous security gating in GitHub Actions:
 ## Verification Gate Checklist
 
 - [ ] `runtime/` is copied unmodified from upstream `skills/agentify-website/runtime/`.
+- [ ] Desktop (`1440x900`) and mobile (`390x844`) headless Chrome screenshots inspected with zero clipping, overflow, or low-contrast buttons.
 - [ ] `build_network.mjs --check` exits `0` with `--manifest` and `--runtime`.
 - [ ] `agentguard audit "$SITE_DIR" --fail-on high` exits `0` (no `critical` or `high` findings).
 - [ ] `agentguard audit "$SITE_DIR" --format sarif --out agentguard.local.sarif` produces valid SARIF `2.1.0`.
