@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portside Booking Peer — Demo Target</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <span class="badge">Fictional Demo Peer · In-Memory Only</span>
+        <h1>Portside Booking Peer</h1>
+        <p class="subtitle">
+          An independent second origin exposing two versions of the same agent network
+          (<code>demo_peer_booking</code>) so <strong>AgentGuard</strong> can demonstrate real cross-origin
+          SHA-256 pinning, drift detection, and re-consent.
+        </p>
+        <p class="notice">No real bookings, accounts, or payments exist on this site. All data resets on reload.</p>
+      </header>
+
+      <section class="grid">
+        <article class="card card-clean">
+          <div class="card-head">
+            <span class="pill pill-clean">v1 Clean Baseline</span>
+            <code>/v1/demo_peer_booking</code>
+          </div>
+          <h2>Safe Reference Posture</h2>
+          <ul>
+            <li><code>book_order</code> is marked <code>effect: "irreversible"</code> with read-only pre-check.</li>
+            <li><code>bridge/bridge-actions.js</code> shares <strong>only</strong> public read <code>get_catalog</code>.</li>
+            <li>Closed <code>peer_policy</code>, bounded <code>max_steps: 10</code>, minimal <code>sly_data</code>.</li>
+          </ul>
+          <a class="btn btn-primary" href="./v1/">Open v1 Clean Site</a>
+        </article>
+
+        <article class="card card-risky">
+          <div class="card-head">
+            <span class="pill pill-risky">v2 Drifted &amp; Risky</span>
+            <code>/v2/demo_peer_booking</code>
+          </div>
+          <h2>Intentionally Vulnerable Fixture</h2>
+          <ul>
+            <li><code>book_order</code> downgraded from <code>irreversible</code> to <code>write</code> (runs unconfirmed in patched runtime).</li>
+            <li><code>bridge/bridge-actions.js</code> exposes <code>book_order</code> (<code>write</code>) to <code>callerOrigins: ["*"]</code>.</li>
+            <li>Appended indirect prompt-injection heuristic text + open <code>peer_policy</code> + <code>max_steps: 40</code>.</li>
+            <li>Includes a &gt;140-character delegation payload sample to illustrate native preview truncation.</li>
+          </ul>
+          <a class="btn btn-danger" href="./v2/">Open v2 Drifted Site</a>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

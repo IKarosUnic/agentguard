@@ -1,0 +1,65 @@
+{
+  "rewrites": [
+    { "source": "/v1/runtime/:path*", "destination": "/runtime/:path*" },
+    { "source": "/v2/runtime/:path*", "destination": "/runtime/:path*" }
+  ],
+  "headers": [
+    {
+      "source": "/v1/agent-manifest.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v1/demo_peer_booking.network.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v1/links.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v1/agent-mcp.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v1/.well-known/nsdeploy.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v1/.well-known/nsdeploy-agent.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/agent-manifest.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/demo_peer_booking.network.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/links.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/agent-mcp.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/.well-known/nsdeploy.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/.well-known/nsdeploy-agent.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/runtime/sandbox-worker.js",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
+        }
+      ]
+    }
+  ]
+}

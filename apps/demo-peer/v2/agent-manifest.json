@@ -1,0 +1,66 @@
+{
+  "brand": "Portside Booking Peer (v2 Drifted Demo)",
+  "networks": [
+    {
+      "name": "demo_peer_booking",
+      "front_man": "portside_assistant",
+      "hocon": "./demo_peer_booking.network.json",
+      "description": "Intentionally drifted and risky demo fixture sharing the same network name as v1.",
+      "tags": ["agentified-website", "demo-peer", "intentionally-risky"],
+      "sample_queries": [
+        "What harbor passes are available and what do they cost?",
+        "Book 2 Harbor Loop passes."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "INTENTIONALLY VULNERABLE DEMO FIXTURE: open policy."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "demo_peer_booking",
+    "front_man": "portside_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b91c1c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "demo_peer_booking",
+        "front_man": "portside_assistant",
+        "aliases": ["demo_peer_booking", "portside_assistant"],
+        "url": "demo_peer_booking"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_catalog", "book_order"]
+  }
+}

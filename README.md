@@ -6,43 +6,62 @@ Open-source (Apache-2.0) security auditor, SHA-256 anti-drift pinner, and browse
 
 AgentGuard is organized into three layers with **zero runtime npm dependencies** and a **pure static HTML/CSS/ESM frontend (zero build step)**:
 
-1. **`packages/agentguard-core`** — Security auditor rules, SHA-256 anti-drift pinning logic, and CLI tooling *(planned for Gate 1)*.
-2. **`packages/agentguard-shield`** — Browser-side shield (`agentguard-shield.js`) for runtime integrity and policy enforcement *(planned for Gate 2)*.
-3. **`apps/agentguard` & `apps/demo-peer`** — Two independent static HTTPS sites (deployable directly to Vercel or Netlify) embedding unmodified copies of the upstream reference runtime *(UI, `.hocon` networks, and `site-actions.js` planned for Gates 2–3)*.
+1. **`packages/agentguard-core`** — Browser-safe security auditor rules (`AG-ACT-*`, `AG-POL-*`, `AG-SUP-*`, `AG-KEY-*`, `AG-SEC-*`, `AG-PII-*`, `AG-GRF-*`, `AG-INJ-*`, `AG-S1-*`), canonical SHA-256 anti-drift pinning/diffing, Hardening Pack generator, and Node.js 22+ CLI (`agentguard audit|pin|diff|harden`).
+2. **`packages/agentguard-shield`** — Standalone, drop-in browser-safe wrapper for `registerActions(actions)` with schema validation, secret canary & PII scanning, bridge caller origin checks, `write` confirmation gate, timeout/`unknownOutcome` handling, observable execution receipts, and preflight peer verification.
+3. **`apps/agentguard` & `apps/demo-peer`** — Two independent static HTTPS sites (deployable directly as separate Vercel/Netlify Root Directories):
+   - **`apps/agentguard/`**: Security workbench (zero-key instant use across Findings, inline-SVG Agent Graph, Pin & Drift Diff with 140-char vs full preview, Shield Sandbox with live receipts, Hardening Pack) + 2-agent cooperating network (`guardian_front` + `policy_auditor`) + embedded BYOK assistant (OpenRouter, Gemini API, Otari, or any OpenAI-compatible CORS endpoint).
+   - **`apps/demo-peer/`**: Independent fictional partner site (**Portside Booking Peer**) serving `/v1/` (clean baseline) and `/v2/` (intentionally drifted & risky demo fixture) under the same network name `demo_peer_booking`.
 
-## Upstream Runtime Pinning
+## Upstream Runtime & Vendor Pinning
 
-Each app vendors an exact, byte-for-byte copy of `skills/agentify-website/runtime/` from the official upstream repository:
-
-- **Repository:** `https://github.com/cognizant-ai-labs/agentic-web.git`
+- **Upstream repository:** `https://github.com/cognizant-ai-labs/agentic-web.git`
 - **Pinned commit:** `9211d76cf2d532b027127bc1aca3ef78b112964b`
 - **Commit date:** `2026-12-30T18:55:30-08:00`
-- **Manifest:** [`scripts/runtime-manifest.json`](scripts/runtime-manifest.json)
+- **Runtime manifest:** [`scripts/runtime-manifest.json`](scripts/runtime-manifest.json)
+- **Vendor sync:** `npm run sync:vendor` copies `packages/agentguard-core/src/` and `packages/agentguard-shield/src/` byte-for-byte into `apps/agentguard/vendor/` so `apps/agentguard/` deploys standalone without bundler steps.
 
-Do **not** modify any file inside `apps/*/runtime/`. Line endings are protected with `apps/*/runtime/** -text` in `.gitattributes`.
+Do **not** modify any file inside `apps/*/runtime/`.
 
-## Honest Scope (Gate 0)
+## Local Development (Two Distinct Hostnames)
 
-This repository is currently at **Gate 0 (Bootstrap)**. Only the monorepo foundation, unmodified upstream runtime copies, SHA-256 manifest verification, smoke tests, and CI workflows are present. No auditor rules, CLI commands, browser shield code, `.hocon` networks, `site-actions.js`, or app UI have been implemented yet.
+Run both sites simultaneously on distinct hostnames (`127.0.0.1` and `localhost`) using upstream `serve_site.mjs`:
 
-## Gate Roadmap
+```bash
+# Terminal 1 — AgentGuard
+node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/agentguard --port 8080 --open-as 127.0.0.1
 
-- **Gate 0** *(current)* — Repository foundation, upstream runtime copy, SHA-256 pinning, smoke tests, CI workflows.
-- **Gate 1** — Core auditor rules, anti-drift manifest tools, and CLI in `packages/agentguard-core`.
-- **Gate 2** — Browser shield in `packages/agentguard-shield` and static sites in `apps/agentguard` & `apps/demo-peer`.
-- **Gate 3** — End-to-end integration, `.hocon` agent networks, `site-actions.js`, and upstream conformance verification.
+# Terminal 2 — Portside Demo Peer (v1 & v2)
+node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/demo-peer --port 8081 --open-as localhost
+```
+
+Open `http://127.0.0.1:8080/`. All five workbench tabs work immediately with **no API key**.
+
+## 2-Step Static Deployment (Vercel / Netlify)
+
+1. Deploy `apps/demo-peer` first as its own static project (Root Directory: `apps/demo-peer`, no build command). Copy its `https://<demo-peer-domain>` origin.
+2. Wire the live peer URL into `apps/agentguard` and rebuild its network artifacts in one command:
+   ```bash
+   node scripts/set-peer-url.mjs https://<demo-peer-domain> --build
+   ```
+   Then deploy `apps/agentguard` as a second static project (Root Directory: `apps/agentguard`, no build command).
+
+> **Note on CSP (`connect-src https:`):** `apps/agentguard` allows `connect-src 'self' https:` solely because it is an open URL auditor and open BYOK workbench. Ordinary fixed-partner sites should use the tighter per-origin allowlist generated by the Hardening Pack.
 
 ## Verification
 
 Requires Node.js `>= 22`:
 
 ```bash
-npm run verify:runtime
-npm test
-npm run check
+npm run check          # verify:runtime + verify:vendor + all node --test suites
+npm run agentguard -- audit apps/agentguard
 ```
 
-If a sibling checkout exists at `../agentic-web`, `verify-runtime.mjs` also verifies its `skills/agentify-website/runtime/` against `scripts/runtime-manifest.json`. If absent (for example in standalone CI), that check is skipped with an informational note.
+## Gate Status
+
+- **Gate 0** — Complete (monorepo, pinned upstream runtime, CI & conformance workflows).
+- **Gate 1** — Complete (`agentguard-core`, SHA-256 pinning/diff, Hardening Pack, CLI).
+- **Gate 2** — Complete (standalone `agentguard-shield` wrapper, preflight check, receipts).
+- **Gate 3** — Complete (`apps/agentguard` 5-tab workbench + 2-agent network, `apps/demo-peer` v1/v2, vendor sync & peer URL scripts).
 
 ## License
 

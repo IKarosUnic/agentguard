@@ -1,0 +1,71 @@
+/* Accessible dark-theme overrides for the embedded reference runtime assistant. */
+.assistant { margin-top: 32px; }
+
+#agent-app {
+  --ns-font: system-ui, -apple-system, Segoe UI, sans-serif;
+  --ns-bg: #111827;
+  --ns-fg: #f1f5f9;
+  --ns-primary: #1d4ed8;
+  --ns-accent: #0f766e;
+  --ns-border: #334155;
+  --ns-panelbg: #111827;
+  --ns-msgbg: #1e293b;
+  --ns-muted: #94a3b8;
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-consent { background: #1e293b; color: #f8fafc; border: 1px solid #d97706; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+
+body > dialog.assistant-review {
+  max-width: 640px;
+  width: 90%;
+  max-height: 85vh;
+  overflow: auto;
+  background: #111827;
+  color: #f1f5f9;
+  border: 1px solid #475569;
+  border-radius: 12px;
+  padding: 22px;
+  font: 15px system-ui, sans-serif;
+}
+body > dialog.assistant-review h2 { margin: 0 0 10px; font-size: 1.2rem; }
+body > dialog.assistant-review dl { display: grid; grid-template-columns: fit-content(38%) 1fr; gap: 6px 14px; margin: 12px 0; }
+body > dialog.assistant-review dt { font-weight: 600; color: #cbd5e1; }
+body > dialog.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+body > dialog.assistant-review button { margin-right: 8px; }
+body > dialog.assistant-review .assistant-decline {
+  background: transparent;
+  color: #f1f5f9;
+  border: 1px solid #64748b;
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  body > dialog.assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  body > dialog.assistant-review dd { margin-bottom: 8px; }
+}

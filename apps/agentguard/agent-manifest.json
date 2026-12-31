@@ -1,0 +1,78 @@
+{
+  "brand": "AgentGuard Assistant",
+  "networks": [
+    {
+      "name": "agentguard_network",
+      "front_man": "guardian_front",
+      "hocon": "./agentguard_network.network.json",
+      "description": "Audit static agent sites for MVP Profile 0.3 security risks, verify SHA-256 peer pins, run live shield demos, and generate hardening packs.",
+      "tags": ["agentified-website", "security", "auditor"],
+      "sample_queries": [
+        "Audit the currently loaded site bundle and summarize the highest-severity risks.",
+        "Verify the SHA-256 pin for Portside Booking Peer v1 vs v2.",
+        "Run the canary key leak scenario in the shield sandbox.",
+        "Generate a hardening pack with scoped CORS headers and CSP."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "agentguard_network",
+    "front_man": "guardian_front",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "agentguard_network",
+        "front_man": "guardian_front",
+        "aliases": ["agentguard_network", "guardian_front"],
+        "url": "agentguard_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "inspect_site_bundle",
+      "verify_peer_pin",
+      "build_hardening_pack",
+      "run_shield_sandbox",
+      "pin_peer_snapshot",
+      "revoke_peer_pin",
+      "get_agentguard_capabilities"
+    ]
+  }
+}

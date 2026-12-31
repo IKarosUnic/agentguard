@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "agentguard_network",
+      "front_man": "guardian_front",
+      "aliases": [
+        "agentguard_network",
+        "guardian_front"
+      ],
+      "url": "agentguard_network"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -12,8 +12,10 @@
   },
   "scripts": {
     "verify:runtime": "node scripts/verify-runtime.mjs",
+    "sync:vendor": "node scripts/sync-vendor.mjs",
+    "verify:vendor": "node scripts/sync-vendor.mjs --check",
     "test": "node --test \"packages/agentguard-core/tests/*.test.mjs\" \"packages/agentguard-shield/tests/*.test.mjs\" \"apps/agentguard/tests/*.test.mjs\" \"apps/demo-peer/tests/*.test.mjs\"",
     "agentguard": "node packages/agentguard-core/bin/agentguard.mjs",
-    "check": "npm run verify:runtime && npm test"
+    "check": "npm run verify:runtime && npm run verify:vendor && npm test"
   }
 }

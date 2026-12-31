@@ -1,0 +1,38 @@
+/v1/agent-manifest.json
+  Access-Control-Allow-Origin: *
+
+/v1/demo_peer_booking.network.json
+  Access-Control-Allow-Origin: *
+
+/v1/links.json
+  Access-Control-Allow-Origin: *
+
+/v1/agent-mcp.json
+  Access-Control-Allow-Origin: *
+
+/v1/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+
+/v1/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+
+/v2/agent-manifest.json
+  Access-Control-Allow-Origin: *
+
+/v2/demo_peer_booking.network.json
+  Access-Control-Allow-Origin: *
+
+/v2/links.json
+  Access-Control-Allow-Origin: *
+
+/v2/agent-mcp.json
+  Access-Control-Allow-Origin: *
+
+/v2/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+
+/v2/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+
+/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'

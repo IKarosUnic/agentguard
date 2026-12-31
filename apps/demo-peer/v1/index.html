@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Portside Booking Peer — v1 Clean Baseline</title>
+    <link rel="stylesheet" href="../styles.css" />
+    <script type="module" src="./site.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <a class="back-link" href="../">&larr; Back to Version Overview</a>
+      <header class="hero">
+        <span class="pill pill-clean">v1 Clean Baseline</span>
+        <h1>Portside Booking Peer (v1)</h1>
+        <p class="subtitle">Fictional harbor pass catalog with clean security posture: <code>book_order</code> is <code>irreversible</code>, bridge shares read-only <code>get_catalog</code>.</p>
+      </header>
+
+      <section>
+        <h2>Catalog</h2>
+        <div id="catalog" class="catalog-grid"></div>
+        <form id="booking-form" class="booking-form">
+          <label class="field">Pass
+            <select id="pass-id">
+              <option value="harbor-loop">Harbor Loop Pass ($24)</option>
+              <option value="lighthouse-sail">Lighthouse Twilight Sail ($48)</option>
+              <option value="pier-walk">Guided Pier Heritage Walk ($15)</option>
+            </select>
+          </label>
+          <label class="field">Quantity
+            <input id="quantity" type="number" min="1" max="10" value="2" />
+          </label>
+          <button type="submit" class="btn btn-primary">Book Demo Pass</button>
+        </form>
+        <div id="booking-status" class="status-box" role="status">No demo bookings yet.</div>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Ask Portside Assistant (v1)</h2>
+        <p id="assistant-status" role="status">Connecting the assistant… If this stays, you can still use the form above.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+          <div data-ns-slot="settings"></div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module">
+      import { App } from "./site-actions.js";
+      const catalogEl = document.querySelector("#catalog");
+      const statusEl = document.querySelector("#booking-status");
+      function render() {
+        const data = App.page.getCatalog();
+        catalogEl.replaceChildren(...data.items.map((item) => {
+          const card = document.createElement("article");
+          card.className = "item-card";
+          const h3 = document.createElement("h3");
+          h3.textContent = item.name;
+          const meta = document.createElement("p");
+          meta.textContent = `${item.duration} · ID: ${item.id}`;
+          const price = document.createElement("p");
+          price.className = "price";
+          price.textContent = `$${item.priceUsd.toFixed(2)}`;
+          card.append(h3, meta, price);
+          return card;
+        }));
+      }
+      render();
+      document.querySelector("#booking-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const catalog = App.page.getCatalog();
+        const res = App.page.bookOrder({
+          passId: document.querySelector("#pass-id").value,
+          quantity: Number(document.querySelector("#quantity").value),
+          expectedVersion: catalog.version,
+        });
+        statusEl.textContent = res.ok
+          ? `Booked ${res.quantity}× ${res.passName} — Demo code ${res.code} ($${res.totalUsd.toFixed(2)})`
+          : `Refused: ${res.reason}`;
+      });
+    </script>
+  </body>
+</html>

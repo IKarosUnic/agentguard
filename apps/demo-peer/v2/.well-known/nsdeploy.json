@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "demo_peer_booking",
+      "front_man": "portside_assistant",
+      "aliases": [
+        "demo_peer_booking",
+        "portside_assistant"
+      ],
+      "url": "demo_peer_booking"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
