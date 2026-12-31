@@ -162,8 +162,19 @@ jobs:
       - name: Run conformance check
         env:
           TARGET_URL: \${{ inputs.target_url }}
-          CONFORMANCE_OTARI_API_KEY: \${{ secrets.CONFORMANCE_OTARI_API_KEY }}
+          SECRET_OTARI: \${{ secrets.CONFORMANCE_OTARI_API_KEY }}
+          SECRET_OPENROUTER: \${{ secrets.CONFORMANCE_OPENROUTER_API_KEY }}
         run: |
+          if [ -n "$SECRET_OTARI" ]; then
+            export CONFORMANCE_OTARI_API_KEY="$SECRET_OTARI"
+          else
+            unset CONFORMANCE_OTARI_API_KEY
+          fi
+          if [ -n "$SECRET_OPENROUTER" ]; then
+            export CONFORMANCE_OPENROUTER_API_KEY="$SECRET_OPENROUTER"
+          else
+            unset CONFORMANCE_OPENROUTER_API_KEY
+          fi
           node "$RUNNER_TEMP/agentic-web/conformance/check_site.mjs" "$TARGET_URL" --json > conformance-report.json
       - name: Upload report
         if: always()
@@ -210,6 +221,12 @@ function buildPatchesMarkdown(auditResult) {
     }
   }
 
+  lines.push('## Hosting & Trusted Types Notes');
+  lines.push('');
+  lines.push('- **Bridge iframe access:** Do **not** send `X-Frame-Options` or a restrictive `frame-ancestors` policy on `bridge/` paths, so partner sites can load `bridge/action-bridge.html` in a hidden iframe for read actions.');
+  lines.push('- **Trusted Types (advisory):** The reference runtime supports Trusted Types using the `agentify-website` policy (`Content-Security-Policy: require-trusted-types-for \'script\'; trusted-types agentify-website`). Test thoroughly before enforcing on sites with custom DOM writes.');
+  lines.push('- **Provider-neutral BYOK `connect-src`:** Allow only the CORS-enabled LLM endpoints your visitors use (for example OpenRouter, Google Gemini `https://generativelanguage.googleapis.com`, Otari, or your own OpenAI-compatible gateway).');
+  lines.push('');
   lines.push('## Copy-Paste Safety Patterns');
   lines.push('');
   lines.push('### Return structured refusals instead of throwing (`site-actions.js`)');

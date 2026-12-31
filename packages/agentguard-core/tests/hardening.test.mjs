@@ -27,11 +27,50 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
 
   const vercel = JSON.parse(pack.files.find((f) => f.path === 'vercel.json').content);
   assert.ok(Array.isArray(vercel.headers));
-  assert.ok(vercel.headers.some((h) => h.source === '/agent-manifest.json'));
-  assert.ok(vercel.headers.some((h) => h.source === '/runtime/sandbox-worker.js'));
-  // Ensure CORS "*" is not applied globally to /*
+  for (const expectedCorsPath of [
+    '/agent-manifest.json',
+    '/links.json',
+    '/agent-mcp.json',
+    '/.well-known/nsdeploy.json',
+    '/.well-known/nsdeploy-agent.json',
+    '/clean_demo.network.json',
+  ]) {
+    assert.ok(
+      vercel.headers.some(
+        (h) =>
+          h.source === expectedCorsPath &&
+          h.headers.some((hdr) => hdr.key === 'Access-Control-Allow-Origin' && hdr.value === '*')
+      ),
+      `Missing scoped CORS rule for ${expectedCorsPath}`
+    );
+  }
+  const sandboxRule = vercel.headers.find((h) => h.source === '/runtime/sandbox-worker.js');
+  assert.ok(sandboxRule);
+  assert.equal(
+    sandboxRule.headers.find((hdr) => hdr.key === 'Content-Security-Policy')?.value,
+    "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
+  );
+  // Ensure CORS "*" is not applied globally to /* and bridge/ has no X-Frame-Options/frame-ancestors
   assert.equal(vercel.headers.some((h) => h.source === '/*'), false);
+  assert.equal(
+    vercel.headers.some(
+      (h) =>
+        h.source.includes('bridge') &&
+        h.headers.some((hdr) => /x-frame-options/i.test(hdr.key) || /frame-ancestors/i.test(hdr.value))
+    ),
+    false
+  );
+
+  const netlify = pack.files.find((f) => f.path === '_headers').content;
+  assert.match(netlify, /\/\.well-known\/nsdeploy\.json/);
+  assert.match(netlify, /\/\.well-known\/nsdeploy-agent\.json/);
+  assert.doesNotMatch(netlify, /\/bridge\/[\s\S]*X-Frame-Options/i);
+
+  const patches = pack.files.find((f) => f.path === 'HARDENING_PATCHES.md').content;
+  assert.match(patches, /agentify-website/);
+  assert.match(patches, /X-Frame-Options/);
 
   const workflow = pack.files.find((f) => f.path === '.github/workflows/agentguard-conformance.yml').content;
   assert.match(workflow, /google-chrome-stable_current_amd64\.deb/);
+  assert.match(workflow, /CONFORMANCE_OPENROUTER_API_KEY/);
 });
