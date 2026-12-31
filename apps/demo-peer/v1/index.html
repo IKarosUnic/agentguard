@@ -3,17 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Portside Booking Peer — v1 Clean Baseline</title>
+    <title>Portside Booking Peer — v1 Safe Baseline</title>
     <link rel="stylesheet" href="../styles.css" />
     <script type="module" src="./site.js"></script>
   </head>
   <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="back-link" href="../">&larr; Back to Overview</a>
+        <a class="btn btn-sm" href="https://agentguard-pink.vercel.app/">Audit in AgentGuard Suite</a>
+      </div>
+    </header>
+
     <main class="container">
-      <a class="back-link" href="../">&larr; Back to Version Overview</a>
       <header class="hero">
-        <span class="pill pill-clean">v1 Clean Baseline</span>
+        <span class="pill pill-clean">v1 Safe Baseline</span>
         <h1>Portside Booking Peer (v1)</h1>
-        <p class="subtitle">Fictional harbor pass catalog with clean security posture: <code>book_order</code> is <code>irreversible</code>, bridge shares read-only <code>get_catalog</code>.</p>
+        <p class="subtitle">Fictional harbor pass catalog with clean security posture: <code>book_order</code> is <code>irreversible</code>, bridge shares read-only <code>get_catalog</code>, and public files carry a valid Ed25519 signature.</p>
       </header>
 
       <section>
@@ -37,7 +43,7 @@
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask Portside Assistant (v1)</h2>
-        <p id="assistant-status" role="status">Connecting the assistant… If this stays, you can still use the form above.</p>
+        <p id="assistant-status" class="subtitle" role="status">Connecting the assistant&hellip; You can still use the form above without a key.</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div data-ns-slot="chat"></div>

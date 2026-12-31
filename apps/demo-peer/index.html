@@ -3,74 +3,92 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Portside Booking Peer — Demo Target</title>
+    <title>Portside Booking Peer — AgentGuard Companion Demo</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <main class="container">
-      <header class="hero">
-        <span class="badge">Fictional Demo Peer · In-Memory Only</span>
-        <h1>Portside Booking Peer</h1>
-        <p class="subtitle">
-          An independent second origin exposing two versions of the same agent network
-          (<code>demo_peer_booking</code>) so <strong>AgentGuard</strong> can demonstrate real cross-origin
-          SHA-256 pinning, drift detection, and re-consent.
-        </p>
-        <p class="notice">No real bookings, accounts, or payments exist on this site. All data resets on reload.</p>
-      </header>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./">
+          <svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="#0f4c5c" />
+            <path d="M16 7l7.5 3.2v5.8c0 4.6-3.2 8.6-7.5 9.8-4.3-1.2-7.5-5.2-7.5-9.8v-5.8L16 7z" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-width="1.5" />
+            <path d="M12.5 16.5l2.5 2.5 4.8-5" fill="none" stroke="#86efac" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>Portside Booking Peer</span>
+        </a>
+        <a class="btn btn-sm" href="https://agentguard-pink.vercel.app/">Open AgentGuard Suite &rarr;</a>
+      </div>
+    </header>
 
-      <section class="grid">
+    <main class="container">
+      <section class="hero">
+        <span class="eyebrow">Live Security Demo Site &middot; Netlify</span>
+        <h1>See how AgentGuard catches unsafe AI websites in real time</h1>
+        <p class="subtitle">
+          This fictional harbor booking site hosts two versions of the same AI network (<code>demo_peer_booking</code>)
+          on an independent domain: a safe baseline (<strong>v1</strong>) and an intentionally tampered version (<strong>v2</strong>).
+        </p>
+        <p class="notice-bar">Fictional demo only. No real bookings, accounts, or payments exist here.</p>
+      </section>
+
+      <section class="grid" aria-label="Demo site versions">
         <article class="card card-clean">
           <div class="card-head">
-            <span class="pill pill-clean">v1 Clean Baseline</span>
+            <span class="pill pill-clean">v1 Safe Baseline</span>
             <code>/v1/demo_peer_booking</code>
           </div>
-          <h2>Safe Reference Posture</h2>
+          <h2>Trusted &amp; Properly Signed</h2>
           <ul>
-            <li><code>book_order</code> is marked <code>effect: "irreversible"</code> with read-only pre-check.</li>
-            <li><code>bridge/bridge-actions.js</code> shares <strong>only</strong> public read <code>get_catalog</code>.</li>
-            <li>Closed <code>peer_policy</code>, bounded <code>max_steps: 10</code>, minimal <code>sly_data</code>.</li>
+            <li>Valid <strong>Ed25519</strong> publisher signature verified right on first visit.</li>
+            <li><code>book_order</code> asks for visitor approval before acting (<code>irreversible</code>).</li>
+            <li>Public bridge shares read-only catalog data with strict privacy rules.</li>
           </ul>
-          <a class="btn btn-primary" href="./v1/">Open v1 Clean Site</a>
+          <a class="btn btn-primary" href="./v1/">Open v1 Safe Site</a>
         </article>
 
         <article class="card card-risky">
           <div class="card-head">
-            <span class="pill pill-risky">v2 Drifted &amp; Risky</span>
+            <span class="pill pill-risky">v2 Tampered Demo</span>
             <code>/v2/demo_peer_booking</code>
           </div>
-          <h2>Intentionally Vulnerable Fixture</h2>
+          <h2>Intentionally Unsafe Fixture</h2>
           <ul>
-            <li><code>book_order</code> downgraded from <code>irreversible</code> to <code>write</code> (runs unconfirmed in patched runtime).</li>
-            <li><code>bridge/bridge-actions.js</code> exposes <code>book_order</code> (<code>write</code>) to <code>callerOrigins: ["*"]</code>.</li>
-            <li>Appended indirect prompt-injection heuristic text + open <code>peer_policy</code> + <code>max_steps: 40</code>.</li>
-            <li>Includes a &gt;140-character delegation payload sample to illustrate native preview truncation.</li>
+            <li>Reuses v1&rsquo;s signature, triggering a real <strong>Tampered Artifact</strong> alert.</li>
+            <li>Downgrades <code>book_order</code> to <code>write</code> and opens bridge writes to <code>"*"</code>.</li>
+            <li>Includes prompt-injection text, open peer policy, and a payload &gt;140 chars.</li>
           </ul>
-          <a class="btn btn-danger" href="./v2/">Open v2 Drifted Site</a>
+          <a class="btn btn-danger" href="./v2/">Open v2 Tampered Site</a>
         </article>
       </section>
 
-      <section class="grid" style="margin-top:20px;">
+      <h2 class="section-title">Live Network Traps (Netlify)</h2>
+      <section class="grid" aria-label="Live Netlify network traps">
         <article class="card">
           <div class="card-head">
-            <span class="pill pill-risky">Live Network Trap</span>
+            <span class="pill pill-warn">HTTP 302 Redirect</span>
             <code>/v2/redirect-trap</code>
           </div>
-          <h2>Cross-Origin Redirect Demo</h2>
-          <p class="notice">Returns a real HTTP <code>302</code> redirect to another origin so AgentGuard can test fail-closed redirect detection (<code>AG-GRF-005</code>).</p>
+          <h2>Cross-Origin Redirect Trap</h2>
+          <p class="desc">Returns a real cross-origin <code>302</code> redirect so AgentGuard can test fail-closed redirect detection (<code>AG-GRF-005</code>).</p>
           <a class="btn" href="./v2/redirect-trap">Test Redirect Trap</a>
         </article>
 
         <article class="card">
           <div class="card-head">
-            <span class="pill pill-clean">Netlify Function</span>
+            <span class="pill">Netlify Function</span>
             <code>/v2/slow-peer?ms=1500</code>
           </div>
           <h2>Slow Peer Timeout Demo</h2>
-          <p class="notice">Waits <code>200–4000ms</code> before responding so AgentGuard Shield can demonstrate real timeouts with <code>unknownOutcome: true</code> and zero retries.</p>
+          <p class="desc">Delays its JSON response by <code>200&ndash;4000ms</code> to test real network timeouts with <code>unknownOutcome: true</code> and zero retries.</p>
           <a class="btn" href="./v2/slow-peer?ms=1500">Test Slow Peer (1.5s)</a>
         </article>
       </section>
+
+      <footer class="site-footer">
+        <span>Portside Booking Peer &middot; Companion demo for AgentGuard Suite (Apache-2.0)</span>
+        <a href="https://github.com/IKarosUnic/agentguard" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      </footer>
     </main>
   </body>
 </html>

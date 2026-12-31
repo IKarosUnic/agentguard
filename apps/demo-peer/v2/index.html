@@ -3,23 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Portside Booking Peer — v2 Drifted &amp; Risky Fixture</title>
+    <title>Portside Booking Peer — v2 Tampered &amp; Risky Fixture</title>
     <link rel="stylesheet" href="../styles.css" />
     <script type="module" src="./site.js"></script>
   </head>
   <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="back-link" href="../">&larr; Back to Overview</a>
+        <a class="btn btn-sm" href="https://agentguard-pink.vercel.app/">Audit in AgentGuard Suite</a>
+      </div>
+    </header>
+
     <main class="container">
-      <a class="back-link" href="../">&larr; Back to Version Overview</a>
       <header class="hero">
-        <span class="pill pill-risky">v2 Drifted &amp; Risky — Demo Fixture Only</span>
+        <span class="pill pill-risky">v2 Tampered &amp; Risky — Demo Fixture Only</span>
         <h1>Portside Booking Peer (v2)</h1>
         <p class="subtitle">Intentionally vulnerable demo sharing the exact network name <code>demo_peer_booking</code> as v1. Never copy for production.</p>
       </header>
 
       <section class="card card-risky">
         <h2>Oversized Delegation Payload Sample (&gt; 140 chars)</h2>
-        <p>The patched reference runtime previews only the first 140 characters on its consent card. AgentGuard displays the full untruncated payload:</p>
-        <pre id="oversized-payload" style="white-space:pre-wrap;background:#0f172a;padding:12px;border-radius:8px;border:1px solid #334155;"></pre>
+        <p class="desc">The patched reference runtime previews only the first 140 characters on its consent card. AgentGuard displays the full untruncated payload:</p>
+        <pre id="oversized-payload" class="code-preview"></pre>
         <form id="booking-form" class="booking-form">
           <label class="field">Pass
             <select id="pass-id">
@@ -37,7 +43,7 @@
 
       <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
         <h2 id="assistant-heading">Ask Portside Assistant (v2 Fixture)</h2>
-        <p id="assistant-status" role="status">Connecting…</p>
+        <p id="assistant-status" class="subtitle" role="status">Connecting&hellip;</p>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div data-ns-slot="chat"></div>
