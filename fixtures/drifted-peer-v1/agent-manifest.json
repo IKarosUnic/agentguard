@@ -1,0 +1,9 @@
+{
+  "brand": "Peer Demo",
+  "networks": [
+    { "name": "peer_demo", "front_man": "peer_agent", "hocon": "./peer_demo.network.json" }
+  ],
+  "allowed_peers": [],
+  "peer_policy": { "mode": "closed", "deny_origins": [] },
+  "actions": { "version": 1, "module": "./site-actions.js", "bridge": "./bridge/action-bridge.html", "agentTools": ["reserve_slot"] }
+}

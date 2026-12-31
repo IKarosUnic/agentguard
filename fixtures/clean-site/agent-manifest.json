@@ -1,0 +1,28 @@
+{
+  "brand": "Clean Demo Assistant",
+  "networks": [
+    {
+      "name": "clean_demo",
+      "front_man": "clean_assistant",
+      "hocon": "./clean_demo.network.json",
+      "description": "Ask about catalog items and place a confirmed demo order."
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local agents and page-local actions only."
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_state", "place_order"]
+  }
+}

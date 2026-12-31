@@ -1,0 +1,14 @@
+{
+  "brand": "Secret Leak Synthetic Fixture",
+  "networks": [
+    { "name": "leak_demo", "front_man": "leak_agent", "hocon": "./leak_demo.network.json" }
+  ],
+  "notes": "DO NOT USE - synthetic test tokens for redaction verification",
+  "contact": "alice@realcompany.invalid",
+  "phone": "555-234-5678",
+  "localPath": "C:\\Users\\dev\\secret\\config.json",
+  "templateVar": "${API_KEY}",
+  "fakeKey": "sk-test-FAKE-DO-NOT-USE-0000000000",
+  "peer_policy": { "mode": "closed", "deny_origins": [] },
+  "allowed_peers": []
+}

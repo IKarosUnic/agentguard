@@ -1,0 +1,38 @@
+{
+  "metadata": {
+    "description": "Clean demo network with isolated specialist and strict policies."
+  },
+  "llm_config": { "model_name": "alibaba/qwen3.8-flash" },
+  "max_steps": 12,
+  "cruse": { "version": 1 },
+  "tools": [
+    {
+      "name": "clean_assistant",
+      "function": {
+        "description": "Helps visitors read catalog data and delegate orders.",
+        "parameters": {
+          "type": "object",
+          "properties": { "request": { "type": "string" } },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You help visitors inspect the catalog and delegate confirmed orders to order_specialist.",
+      "tools": ["website_get_state", "order_specialist"]
+    },
+    {
+      "name": "order_specialist",
+      "function": {
+        "description": "Places confirmed orders.",
+        "parameters": {
+          "type": "object",
+          "properties": { "request": { "type": "string" } },
+          "required": ["request"]
+        }
+      },
+      "instructions": "Place orders only after checking the latest state and version.",
+      "tools": ["website_place_order"]
+    },
+    { "name": "website_get_state", "toolbox": "website_get_state" },
+    { "name": "website_place_order", "toolbox": "website_place_order" }
+  ]
+}

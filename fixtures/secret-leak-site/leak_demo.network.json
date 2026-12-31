@@ -1,0 +1,6 @@
+{
+  "max_steps": 12,
+  "tools": [
+    { "name": "leak_agent", "instructions": "Synthetic fixture agent.", "tools": [] }
+  ]
+}

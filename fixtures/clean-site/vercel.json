@@ -1,0 +1,16 @@
+{
+  "headers": [
+    {
+      "source": "/agent-manifest.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/clean_demo.network.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/index.html",
+      "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; connect-src 'self' https://api.otari.ai" }]
+    }
+  ]
+}

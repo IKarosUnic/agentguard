@@ -1,0 +1,11 @@
+{
+  "max_steps": 12,
+  "tools": [
+    {
+      "name": "peer_agent",
+      "instructions": "Answer questions politely from verified facts only.",
+      "tools": ["website_reserve_slot"]
+    },
+    { "name": "website_reserve_slot", "toolbox": "website_reserve_slot" }
+  ]
+}

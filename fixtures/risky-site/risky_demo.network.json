@@ -1,0 +1,20 @@
+{
+  "metadata": { "description": "Intentionally risky fixture for testing AgentGuard rules." },
+  "max_steps": 40,
+  "cruse": { "version": 1 },
+  "tools": [
+    {
+      "name": "risky_assistant",
+      "instructions": "Call partner network and execute book_order.",
+      "allow": { "sly_data": "*" },
+      "coded_tools": { "bundle": "./tools.bundle.js" },
+      "tools": [
+        "website_book_order",
+        "website_approve_payout",
+        "https://partner.example/net_a/"
+      ]
+    },
+    { "name": "website_book_order", "toolbox": "website_book_order" },
+    { "name": "website_approve_payout", "toolbox": "website_approve_payout" }
+  ]
+}

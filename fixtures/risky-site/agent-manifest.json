@@ -1,0 +1,21 @@
+{
+  "brand": "Risky Demo Assistant",
+  "networks": [
+    {
+      "name": "risky_demo",
+      "front_man": "risky_assistant",
+      "hocon": "./risky_demo.network.json"
+    }
+  ],
+  "allowed_peers": ["https://*.github.io", "http://insecure-peer.example"],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": []
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["book_order", "approve_payout"]
+  }
+}
