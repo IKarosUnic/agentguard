@@ -1,0 +1,112 @@
+name: Conformance
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Public HTTPS URL of the agent site or network to check"
+        required: true
+        type: string
+      scripted_only:
+        description: "Run scripted model check only (skip real LLM request)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install official Google Chrome (.deb)
+        run: |
+          curl -fsSL -o /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get update -y
+          sudo apt-get install -y /tmp/google-chrome.deb
+          rm -f /tmp/google-chrome.deb
+          google-chrome --version
+
+      - name: Clone upstream agentic-web repository
+        run: |
+          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git "$RUNNER_TEMP/agentic-web"
+          git -C "$RUNNER_TEMP/agentic-web" rev-parse HEAD
+
+      - name: Run upstream conformance check
+        id: check
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          SCRIPTED_ONLY: ${{ inputs.scripted_only }}
+          SECRET_OTARI: ${{ secrets.CONFORMANCE_OTARI_API_KEY }}
+          SECRET_OPENROUTER: ${{ secrets.CONFORMANCE_OPENROUTER_API_KEY }}
+        run: |
+          set +e
+          if [ -n "$SECRET_OTARI" ]; then
+            export CONFORMANCE_OTARI_API_KEY="$SECRET_OTARI"
+          else
+            unset CONFORMANCE_OTARI_API_KEY
+          fi
+          if [ -n "$SECRET_OPENROUTER" ]; then
+            export CONFORMANCE_OPENROUTER_API_KEY="$SECRET_OPENROUTER"
+          else
+            unset CONFORMANCE_OPENROUTER_API_KEY
+          fi
+          EXTRA_ARGS=""
+          if [ "$SCRIPTED_ONLY" = "true" ]; then
+            EXTRA_ARGS="--scripted-only"
+          fi
+          node "$RUNNER_TEMP/agentic-web/conformance/check_site.mjs" "$TARGET_URL" --json $EXTRA_ARGS > conformance-report.json
+          CODE=$?
+          echo "exit_code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Conformance check exited with code $CODE"
+          exit 0
+
+      - name: Upload conformance report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conformance-report
+          path: conformance-report.json
+          if-no-files-found: warn
+
+      - name: Print safe conformance summary and exit with real code
+        env:
+          CHECK_EXIT_CODE: ${{ steps.check.outputs.exit_code }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const code = Number(process.env.CHECK_EXIT_CODE || "2");
+            if (!fs.existsSync("conformance-report.json")) {
+              console.log("conformance-report.json not found");
+              process.exit(code);
+            }
+            const raw = fs.readFileSync("conformance-report.json", "utf8").trim();
+            if (!raw) {
+              console.log("conformance-report.json is empty");
+              process.exit(code);
+            }
+            try {
+              const report = JSON.parse(raw);
+              console.log("Result:", report.result ?? "unknown");
+              if (report.summary) {
+                console.log("Summary:", JSON.stringify(report.summary));
+              }
+              const checks = Array.isArray(report.checks) ? report.checks : [];
+              const failed = checks.filter(c => c && (c.status === "FAIL" || c.result === "FAIL"));
+              if (failed.length > 0) {
+                console.log("Failed check codes:", failed.map(c => c.code || c.id || c.name || "unknown").join(", "));
+              }
+            } catch (err) {
+              console.log("Could not parse conformance-report.json:", err.message);
+            }
+            process.exit(code);
+          '

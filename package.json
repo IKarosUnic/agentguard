@@ -1,0 +1,19 @@
+{
+  "name": "agentguard",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "agentguard": "./packages/agentguard-core/bin/agentguard.mjs"
+  },
+  "scripts": {
+    "verify:runtime": "node scripts/verify-runtime.mjs",
+    "test": "node --test \"packages/agentguard-core/tests/*.test.mjs\" \"packages/agentguard-shield/tests/*.test.mjs\" \"apps/agentguard/tests/*.test.mjs\" \"apps/demo-peer/tests/*.test.mjs\"",
+    "agentguard": "node packages/agentguard-core/bin/agentguard.mjs",
+    "check": "npm run verify:runtime && npm test"
+  }
+}

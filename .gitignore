@@ -1,0 +1,19 @@
+# Dependencies & test outputs
+node_modules/
+coverage/
+
+# Environment & secrets
+.env
+.env.*
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Editor swap / temp files
+*.swp
+*.swo
+*~
