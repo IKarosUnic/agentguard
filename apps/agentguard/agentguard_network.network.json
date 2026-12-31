@@ -16,7 +16,7 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8081/v1/demo_peer_booking": "Portside Booking Peer (v1 Clean)"
+    "https://agentguard-demo-peer.netlify.app/v1/demo_peer_booking": "Portside Booking Peer (v1 Clean)"
   },
   "commondefs": {
     "replacement_strings": {
@@ -54,7 +54,7 @@
         "website_revoke_peer_pin",
         "website_get_agentguard_capabilities",
         "policy_auditor",
-        "http://localhost:8081/v1/demo_peer_booking"
+        "https://agentguard-demo-peer.netlify.app/v1/demo_peer_booking"
       ]
     },
     {
