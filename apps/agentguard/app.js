@@ -270,6 +270,17 @@ function renderHardeningTab(state) {
     )
   );
   preEl.textContent = files[activePackIndex].content;
+
+  const badgeEl = document.querySelector("#badge-snippet");
+  if (badgeEl) {
+    const targetUrl =
+      state.origin && /^https:\/\//i.test(state.origin)
+        ? state.networkUrl && /^https:\/\//i.test(state.networkUrl)
+          ? state.networkUrl
+          : `${state.origin}/`
+        : "https://agentguard-pink.vercel.app/";
+    badgeEl.textContent = `![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=${encodeURIComponent(targetUrl)})`;
+  }
 }
 
 function renderAll(state) {
@@ -376,6 +387,32 @@ function wireUi() {
     if (!raw) return;
     try {
       const u = new URL(raw);
+      // Try serverless /api/audit first (full files + real HTTP headers + redirects, zero browser CORS limits)
+      if (u.protocol === "https:" && /^https?:$/.test(globalThis.location?.protocol || "")) {
+        try {
+          const apiRes = await fetch(`/api/audit?url=${encodeURIComponent(u.href)}&format=bundle`, {
+            method: "GET",
+            credentials: "omit",
+          });
+          if (apiRes.ok) {
+            const data = await apiRes.json();
+            if (data?.ok && data.files) {
+              await App.page.loadAndAuditFiles(data.files, {
+                label: `${raw} (via /api/audit)`,
+                source: "url",
+                origin: data.origin || u.origin,
+                networkUrl: data.networkUrl || u.href,
+                httpHeaders: data.httpHeaders || {},
+                fetchNotice: `Audited server-side via /api/audit (${Object.keys(data.files).length} file(s), real HTTP headers captured).`,
+              });
+              return;
+            }
+          }
+        } catch {
+          // Local static server without /api/audit — fall back to direct browser fetch
+        }
+      }
+
       const base = u.href.endsWith("/") ? u.href : `${u.origin}${u.pathname.replace(/[^/]*$/, "")}`;
       const fetched = await App.page._fetchBundleFromBase(base);
       if (!fetched.ok) {
@@ -459,6 +496,9 @@ function wireUi() {
   });
   document.querySelector("#btn-copy-action").addEventListener("click", () => {
     navigator.clipboard?.writeText(document.querySelector("#action-snippet").textContent);
+  });
+  document.querySelector("#btn-copy-badge").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.querySelector("#badge-snippet").textContent);
   });
 }
 

@@ -74,6 +74,14 @@ node packages/agentguard-core/bin/agentguard.mjs verify https://agentguard-demo-
     sarif_file: agentguard.sarif
 ```
 
+### 2c. Live Vercel Serverless API & Dynamic README Badge
+Zero-dependency Node 22 functions deployed with `apps/agentguard/` (strict `https://` + anti-SSRF DNS check + 5 MB cap + zero BYOK key forwarding):
+- **`GET /api/audit?url=<https-url>&format=json|sarif|bundle`** — Audits any public HTTPS site server-side (zero browser CORS limits), returning real HTTP headers, redirect trace, and Edge-cached JSON/SARIF v2.1.0. Used automatically by the **Audit Public HTTPS URL** button with seamless direct-fetch fallback when running locally.
+- **`GET /api/badge?url=<https-url>`** — Emits an Edge-cached SVG badge showing live score, grade, and Ed25519 signature status:
+  ```markdown
+  ![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fagentguard-demo-peer.netlify.app%2Fv1%2F)
+  ```
+
 ### 3. Drop-In Shield Wrapper (`site-actions.js`)
 Wrap upstream `registerActions(actions)` without editing `runtime/`:
 ```js
@@ -100,7 +108,7 @@ Copy [`.github/workflows/conformance.yml`](.github/workflows/conformance.yml) in
 
 | Check | Target | Result |
 | --- | --- | --- |
-| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 64/64 tests passed (incl. `skill.test.mjs`) |
+| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 67/67 tests passed (incl. `skill.test.mjs`, `api.test.mjs`) |
 | **Conformance #2** (`ubuntu-latest`, Chrome `.deb`) | `https://agentguard-pink.vercel.app/` (`--scripted-only`) | **PASS** (`P2` skipped as `INFO`) |
 | **`verify:live`** (cross-origin HTTPS) | Vercel + Netlify | **25/25 required PASS**, 0 failed, 4 subpath `.well-known` `INFO` |
 | **`check_partner.mjs`** (bidirectional HTTPS) | `agentguard ↔ demo-peer v1` & `→ v2` | **PASS** (`EXIT 0` all directions) |
