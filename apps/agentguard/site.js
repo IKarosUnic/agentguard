@@ -3,6 +3,94 @@
 
 import { App } from "./site-actions.js";
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+const EMOJI_ICON_PATHS = {
+  "⚙": [
+    ["circle", { cx: "8", cy: "8", r: "2.3" }],
+    ["path", { d: "M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" }],
+  ],
+  "🧭": [
+    ["circle", { cx: "8", cy: "8", r: "6" }],
+    ["path", { d: "M10.8 5.2l-1.6 4-4 1.6 1.6-4 4-1.6z" }],
+  ],
+  "🏢": [
+    ["rect", { x: "3", y: "2", width: "10", height: "12", rx: "1" }],
+    ["path", { d: "M6 5h1M9 5h1M6 8h1M9 8h1M7 14v-3h2v3" }],
+  ],
+  "🌐": [
+    ["circle", { cx: "8", cy: "8", r: "6" }],
+    ["path", { d: "M2 8h12M8 2a9 9 0 0 1 0 12M8 2a9 9 0 0 0 0 12" }],
+  ],
+  "🔗": [
+    ["path", { d: "M6.5 9.5l3-3M5.4 7.4L4 8.8a2.2 2.2 0 0 0 3.1 3.1l1.4-1.4M10.6 8.6L12 7.2a2.2 2.2 0 0 0-3.1-3.1L7.5 5.5" }],
+  ],
+  "⚠️": [
+    ["path", { d: "M8 2L1.8 13.2h12.4L8 2zM8 6.4v3.4M8 11.6h.01" }],
+  ],
+  "⚠": [
+    ["path", { d: "M8 2L1.8 13.2h12.4L8 2zM8 6.4v3.4M8 11.6h.01" }],
+  ],
+};
+const EMOJI_RE = /(⚠️|⚠|⚙|🧭|🏢|🌐|🔗)/g;
+const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "SVG", "CODE", "PRE"]);
+
+function makeInlineIcon(emoji) {
+  const shapes = EMOJI_ICON_PATHS[emoji];
+  if (!shapes) return null;
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.5");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("class", "ag-inline-icon");
+  for (const [tag, attrs] of shapes) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      el.setAttribute(k, v);
+    }
+    svg.append(el);
+  }
+  return svg;
+}
+
+function replaceEmojisWithSvg(root) {
+  if (!root || typeof document === "undefined") return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parent = node.parentElement;
+      if (!parent || SKIP_TAGS.has(parent.tagName.toUpperCase())) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      if (!node.nodeValue || !EMOJI_RE.test(node.nodeValue)) {
+        EMOJI_RE.lastIndex = 0;
+        return NodeFilter.FILTER_SKIP;
+      }
+      EMOJI_RE.lastIndex = 0;
+      return NodeFilter.FILTER_ACCEPT;
+    },
+  });
+  const nodes = [];
+  let current;
+  while ((current = walker.nextNode())) {
+    nodes.push(current);
+  }
+  for (const textNode of nodes) {
+    const text = textNode.nodeValue || "";
+    const parts = text.split(EMOJI_RE);
+    if (parts.length <= 1) continue;
+    const frag = document.createDocumentFragment();
+    for (const part of parts) {
+      if (!part) continue;
+      const icon = makeInlineIcon(part);
+      frag.append(icon || document.createTextNode(part));
+    }
+    textNode.replaceWith(frag);
+  }
+}
+
 export class AssistantMount {
   static GREETING =
     "I can audit loaded site bundles for MVP Profile 0.3 security risks, check SHA-256 peer pins, run live shield sandbox demos, and generate hardening packs.";
@@ -46,6 +134,16 @@ export class AssistantMount {
       if (!needsKey) {
         const first = document.querySelector("#ns-msgs .ns-msg.bot");
         if (first) first.textContent = AssistantMount.GREETING;
+      }
+      const appRoot = document.querySelector("#agent-app");
+      if (appRoot && typeof MutationObserver !== "undefined") {
+        replaceEmojisWithSvg(appRoot);
+        const obs = new MutationObserver(() => {
+          obs.disconnect();
+          replaceEmojisWithSvg(appRoot);
+          obs.observe(appRoot, { childList: true, subtree: true, characterData: true });
+        });
+        obs.observe(appRoot, { childList: true, subtree: true, characterData: true });
       }
       return booted.engine;
     } catch (error) {

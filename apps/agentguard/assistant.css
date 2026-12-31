@@ -59,6 +59,14 @@
 #agent-app .ns-msg { overflow-wrap: break-word; line-height: 1.5; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; }
 #agent-app .ns-consent-actions button { white-space: nowrap; }
+#agent-app .ag-inline-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  margin-right: 0.2em;
+  flex-shrink: 0;
+}
 
 body > dialog.assistant-review {
   max-width: 620px;
