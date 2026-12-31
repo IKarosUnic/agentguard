@@ -1,0 +1,53 @@
+# Netlify static hosting template for a secure Open Agentic Website.
+# Replace <network_name> and https://trusted-partner.example before deploying.
+#
+# Rules:
+#   - Access-Control-Allow-Origin = "*" is scoped strictly to public agent artifacts.
+#   - /runtime/sandbox-worker.js receives the strict isolated CSP.
+#   - bridge/ intentionally has NO X-Frame-Options or restrictive frame-ancestors so partner iframes work.
+#   - Alternative: copy the same path/header pairs into a `_headers` file if using Netlify or Cloudflare Pages.
+
+[[headers]]
+  for = "/agent-manifest.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/<network_name>.network.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/links.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/agent-mcp.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/agentguard-signature.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/.well-known/nsdeploy.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/.well-known/nsdeploy-agent.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/runtime/sandbox-worker.js"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.otari.ai https://eu.api.otari.ai https://openrouter.ai https://trusted-partner.example; frame-src 'self' https://trusted-partner.example; worker-src 'self' blob:; object-src 'none'; base-uri 'self'"

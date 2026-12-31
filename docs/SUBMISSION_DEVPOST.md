@@ -1,13 +1,14 @@
-# AgentGuard — Devpost Submission Draft
+# AgentGuard Suite — Devpost Submission Draft
 
 > **Submission Checklist Notes (remove before pasting to Devpost):**
 > - Zero Otari credits were used during development — leave the Otari feedback field **blank** on Devpost.
 > - Keep the honest `--scripted-only` disclosure unless you re-run `conformance.yml` with a real provider key (`P2` real-model check).
+> - Uses the distinctive display name **`AgentGuard Suite`** to avoid colliding with the existing `AgentGuard` entry in upstream `docs/agentic_websites.md`. Repo slug remains `IKarosUnic/agentguard`.
 
 ---
 
 ## Elevator Pitch
-Open-source (Apache-2.0) security auditor, SHA-256 anti-drift pinner, and drop-in browser shield for the Open Agentic Web (MVP Profile 0.3) — zero build step, zero runtime npm dependencies, instant zero-key workbench.
+**AgentGuard Suite**: open-source (Apache-2.0) security auditor, Ed25519 manifest signer, SHA-256 anti-drift pinner, `1/8 -> 8/8` defensive chaos replay runner, SARIF v2.1.0 + GitHub Action, reusable site-builder skill, and drop-in browser shield for the Open Agentic Web (MVP Profile 0.3) — zero build step, zero runtime npm dependencies, instant zero-key workbench.
 
 ## Inspiration
 The Open Agentic Web lets static websites collaborate across origins directly in the visitor's browser. Upstream `conformance/check_site.mjs` verifies Stage 1 public files and page behavior, but real-world safety gaps remain: the patched reference runtime runs `write` actions without a confirmation dialog (diverging from §3.1), consent cards truncate requests to 140 characters, partner sites can silently drift after you trust them, and untrusted peer output can reach mutating tools. We built **AgentGuard** to give every developer and visitor transparent, browser-native security tooling.
@@ -17,7 +18,7 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 - **Interactive Inline-SVG Agent Graph:** Visualizes `front_agent`, specialists, `site_action` effects (`read`/`write`/`irreversible`), peers, MCP servers, delegation cycles, and indirect prompt-injection taint paths (`AG-INJ-001`).
 - **Ed25519 Publisher Signing & SHA-256 Anti-Drift Pinning:** Live `v1` verifies **Valid Ed25519** on first visit (zero prior pin needed), while `v2` fails **Tampered Artifact (`AG-SIG-001` critical)** when paired with `v1`'s signature. Combined with SHA-256 pinning and semantic diffing, it escalates `irreversible → write` downgrades and bridge `write: "*"` openings to `critical`, shows a unified instruction diff, and exposes hidden payload tails past 140 characters.
 - **Unshielded vs Shielded Defensive Chaos Replay (`1/8 → 8/8`):** Runs 8 real in-memory scenarios side-by-side (`irreversible` baseline passes unshielded `1/8`; AgentGuard Shield blocks silent writes, 140-char truncation, canary leaks, wildcard bridge writes, timeouts without retries, duplicate in-flight writes, and tampered Ed25519 manifests for `8/8`).
-- **Hardening Pack (6 Files), SARIF v2.1.0 & Reusable GitHub Action:** Generates scoped `vercel.json`, `_headers`, `agentguard-pins.json`, an Ubuntu Google Chrome `.deb` conformance workflow, a standalone executable `agentguard-security.test.mjs` regression suite, and actionable patch guides — plus OASIS SARIF v2.1.0 export and `uses: IKarosUnic/agentguard@main` for GitHub Code Scanning.
+- **Hardening Pack (6 Files), SARIF v2.1.0, Reusable GitHub Action & Agent Skill:** Generates scoped `vercel.json`, `_headers`, `agentguard-pins.json`, an Ubuntu Google Chrome `.deb` conformance workflow, a standalone executable `agentguard-security.test.mjs` regression suite, and actionable patch guides — plus OASIS SARIF v2.1.0 export, `uses: IKarosUnic/agentguard@main` for GitHub Code Scanning, and the reusable `skills/build-secure-agentic-site/` coding-agent skill (with automated validation tests).
 
 ## How We Built It
 - **Pure static HTML/CSS/ESM** with **zero build step** and **zero runtime npm dependencies** across the entire monorepo.
@@ -33,7 +34,7 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 4. **Reducing false positives on real sites:** Dogfooding on `apps/agentguard` and calibrating against all 3 official Marrow Point examples (`guesthouse_agentified`, `harbor_tours_agentified`, `marrow_point_pizza_agentified`) surfaced a Windows drive-path regex false positive on JSON `\n` escapes and duplicate `AG-POL-004` loopback warnings — both tuned away.
 
 ## Accomplishments That We're Proud Of
-- **Technological Implementation:** 48/48 tests passing on Ubuntu Node 22 (`CI #2`), **Conformance #2 PASS** on Ubuntu with official Google Chrome `.deb` (`--scripted-only`, `P2` skipped as `INFO`), bidirectional `check_partner.mjs` PASS across Vercel ↔ Netlify, and live HTTPS `pin v1 → diff v2` detecting critical drift end-to-end.
+- **Technological Implementation:** 63/63 automated tests passing (`verify:runtime` 39/39 + `verify:vendor` + unit/CLI/Ed25519/SARIF/chaos-replay/regression/skill validator tests), **Conformance #2 PASS** on Ubuntu with official Google Chrome `.deb` (`--scripted-only`, `P2` skipped as `INFO`), bidirectional `check_partner.mjs` PASS across Vercel ↔ Netlify, live `verify:live` **27/27 required PASS**, and live Ed25519 `v1` Valid / `v2` Tampered verification.
 - **Design:** High-contrast dark security workbench with instant zero-key utility across all 5 tabs, inline-SVG taint graph, accessible dark-theme embedded assistant, and clear side-by-side 140-char vs. full payload comparison.
 - **Potential Impact:** Every piece is immediately reusable — drop-in `agentguard-shield` (no bundler), browser-safe `agentguard-core`, Node 22+ CLI, Hardening Pack generator, and copy-paste GitHub Actions conformance workflow.
 - **Quality of the Idea:** Closes concrete MVP Profile 0.3 & patched-runtime security gaps honestly without overclaiming, while self-auditing to **93/100 (Grade A)**.
