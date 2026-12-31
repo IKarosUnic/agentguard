@@ -21,6 +21,10 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/bridge/bridge-actions.js",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/.well-known/nsdeploy.json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },

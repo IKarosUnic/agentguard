@@ -54,6 +54,7 @@ Reference checklist for **MVP Profile 0.3**, **patched-runtime security gaps**, 
 | `/links.json` | `*` | — | — |
 | `/agent-mcp.json` | `*` | — | — |
 | `/agentguard-signature.json` | `*` | — | — |
+| `/bridge/bridge-actions.js` | `*` | — | **Must be omitted** (signed artifact, keep embeddable) |
 | `/.well-known/nsdeploy.json` | `*` | — | — |
 | `/.well-known/nsdeploy-agent.json` | `*` | — | — |
 | `/runtime/sandbox-worker.js` | — | `default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'` | — |

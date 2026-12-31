@@ -34,6 +34,7 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
     '/links.json',
     '/agent-mcp.json',
     '/agentguard-signature.json',
+    '/bridge/bridge-actions.js',
     '/.well-known/nsdeploy.json',
     '/.well-known/nsdeploy-agent.json',
     '/clean_demo.network.json',

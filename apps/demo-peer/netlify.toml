@@ -40,6 +40,11 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/v1/bridge/bridge-actions.js"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/v1/.well-known/nsdeploy.json"
   [headers.values]
     Access-Control-Allow-Origin = "*"
@@ -71,6 +76,11 @@
 
 [[headers]]
   for = "/v2/agentguard-signature.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/bridge/bridge-actions.js"
   [headers.values]
     Access-Control-Allow-Origin = "*"
 

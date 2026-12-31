@@ -14,6 +14,7 @@ const PUBLIC_AGENT_PATHS = [
   '/links.json',
   '/agent-mcp.json',
   '/agentguard-signature.json',
+  '/bridge/bridge-actions.js',
   '/.well-known/nsdeploy.json',
   '/.well-known/nsdeploy-agent.json',
 ];

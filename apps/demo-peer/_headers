@@ -13,6 +13,9 @@
 /v1/agentguard-signature.json
   Access-Control-Allow-Origin: *
 
+/v1/bridge/bridge-actions.js
+  Access-Control-Allow-Origin: *
+
 /v1/.well-known/nsdeploy.json
   Access-Control-Allow-Origin: *
 
@@ -32,6 +35,9 @@
   Access-Control-Allow-Origin: *
 
 /v2/agentguard-signature.json
+  Access-Control-Allow-Origin: *
+
+/v2/bridge/bridge-actions.js
   Access-Control-Allow-Origin: *
 
 /v2/.well-known/nsdeploy.json

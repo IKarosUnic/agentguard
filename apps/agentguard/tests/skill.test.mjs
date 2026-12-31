@@ -119,6 +119,14 @@ test('hosting templates configure scoped CORS, sandbox CSP, and leave bridge emb
   assert.ok(
     vercel.headers.some(
       (h) =>
+        h.source === '/bridge/bridge-actions.js' &&
+        h.headers.some((hdr) => hdr.key === 'Access-Control-Allow-Origin' && hdr.value === '*')
+    ),
+    'vercel.json.template must allow CORS * for /bridge/bridge-actions.js'
+  );
+  assert.ok(
+    vercel.headers.some(
+      (h) =>
         h.source === '/runtime/sandbox-worker.js' &&
         h.headers.some(
           (hdr) => hdr.key === 'Content-Security-Policy' && hdr.value.includes("default-src 'none'")
@@ -143,6 +151,7 @@ test('hosting templates configure scoped CORS, sandbox CSP, and leave bridge emb
 
   const netlify = readFileSync(join(skillDir, 'templates', 'netlify.toml.template'), 'utf8');
   assert.match(netlify, /for\s*=\s*"\/agentguard-signature\.json"/);
+  assert.match(netlify, /for\s*=\s*"\/bridge\/bridge-actions\.js"/);
   assert.match(netlify, /for\s*=\s*"\/runtime\/sandbox-worker\.js"/);
   assert.match(netlify, /default-src 'none'/);
   assert.doesNotMatch(netlify, /for\s*=\s*"\/bridge[^"]*"[\s\S]*X-Frame-Options/i);

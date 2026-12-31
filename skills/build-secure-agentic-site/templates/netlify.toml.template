@@ -33,6 +33,11 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/bridge/bridge-actions.js"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/.well-known/nsdeploy.json"
   [headers.values]
     Access-Control-Allow-Origin = "*"
