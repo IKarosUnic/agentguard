@@ -16,6 +16,11 @@ import {
   buildHardeningPack,
   createPinSnapshot,
   diffPinSnapshot,
+  generateSigningKeyPair,
+  isEd25519Supported,
+  signBundle,
+  toSarif,
+  verifyBundleSignature,
 } from '../src/index.mjs';
 import { loadFolderBundle, loadUrlBundle } from './node-loader.mjs';
 
@@ -32,18 +37,39 @@ function printHelp() {
   console.log(`AgentGuard CLI v${VERSION}
 
 Usage:
-  agentguard audit <folder-or-url> [--pins <file>] [--json] [--fail-on critical|high|medium|low|none] [--allow-loopback] [--timeout <ms>]
+  agentguard audit <folder-or-url> [--pins <file>] [--format text|json|sarif] [--json] [--out <file>] [--fail-on critical|high|medium|low|none] [--allow-loopback] [--timeout <ms>]
   agentguard pin <folder-or-url> --out <file> [--allow-loopback] [--timeout <ms>]
   agentguard diff <folder-or-url> --pins <file> [--json] [--allow-loopback] [--timeout <ms>]
   agentguard harden <folder-or-url> --out <dir> [--platform vercel|netlify|both] [--allow-loopback] [--timeout <ms>]
+  agentguard keygen --out-public <pub.jwk.json> --out-private <priv.jwk.json> [--force]
+  agentguard sign <folder> --private <priv.jwk.json> [--public <pub.jwk.json>] --origin <https-origin> [--network <name>] [--version-tag <ver>] --out <file>
+  agentguard verify <folder-or-url> [--signature <file>] [--trusted-key <keyId>] [--origin <origin>] [--json] [--allow-loopback] [--timeout <ms>]
   agentguard --help
   agentguard --version
 
 Exit codes:
-  0  Pass
-  1  Findings at/above --fail-on (default: high) or drift detected
-  2  Usage, IO, network, or fail-closed error`);
+  0  Pass (valid signature for "verify")
+  1  Findings at/above --fail-on (default: high), drift detected, or signature invalid/unsigned/tampered/key_rotated
+  2  Usage, IO, network, unsupported runtime, or fail-closed error`);
 }
+
+const VALUE_FLAGS = new Set([
+  '--pins',
+  '--out',
+  '--fail-on',
+  '--platform',
+  '--timeout',
+  '--format',
+  '--out-public',
+  '--out-private',
+  '--private',
+  '--public',
+  '--origin',
+  '--network',
+  '--version-tag',
+  '--signature',
+  '--trusted-key',
+]);
 
 /**
  * Parses CLI flags into a structured object.
@@ -59,8 +85,9 @@ function parseArgs(argv) {
     if (arg === '--help' || arg === '-h') flags.help = true;
     else if (arg === '--version' || arg === '-v') flags.version = true;
     else if (arg === '--json') flags.json = true;
+    else if (arg === '--force') flags.force = true;
     else if (arg === '--allow-loopback') flags.allowLoopback = true;
-    else if (arg === '--pins' || arg === '--out' || arg === '--fail-on' || arg === '--platform' || arg === '--timeout') {
+    else if (VALUE_FLAGS.has(arg)) {
       const next = argv[i + 1];
       if (!next || next.startsWith('--')) {
         throw new Error(`Flag ${arg} requires a value.`);
@@ -166,6 +193,42 @@ async function main() {
   }
 
   const [command, target] = positionals;
+  if (command === 'keygen') {
+    try {
+      if (!flags['out-public'] || !flags['out-private']) {
+        console.error('Usage error: "keygen" requires --out-public <file> and --out-private <file>.');
+        process.exitCode = 2;
+        return;
+      }
+      if (!(await isEd25519Supported())) {
+        console.error('Error: Web Crypto Ed25519 is not supported in this Node.js runtime.');
+        process.exitCode = 2;
+        return;
+      }
+      const pubPath = resolve(String(flags['out-public']));
+      const privPath = resolve(String(flags['out-private']));
+      if (!flags.force && (existsSync(pubPath) || existsSync(privPath))) {
+        console.error('Error: Refusing to overwrite existing key file(s). Pass --force to overwrite.');
+        process.exitCode = 2;
+        return;
+      }
+      const { publicKeyJwk, privateKeyJwk, keyId } = await generateSigningKeyPair();
+      mkdirSync(dirname(pubPath), { recursive: true });
+      mkdirSync(dirname(privPath), { recursive: true });
+      writeFileSync(pubPath, `${JSON.stringify({ keyId, publicKeyJwk }, null, 2)}\n`, 'utf8');
+      writeFileSync(privPath, `${JSON.stringify({ keyId, privateKeyJwk }, null, 2)}\n`, 'utf8');
+      console.log(`Generated Ed25519 keypair (keyId: ${keyId})`);
+      console.log(`  Public key : ${pubPath}`);
+      console.log(`  Private key: ${privPath}`);
+      console.error('WARNING: NEVER commit the private key file to git or publish it with your site.');
+      return;
+    } catch (err) {
+      console.error(`Error: ${/** @type {Error} */ (err).message}`);
+      process.exitCode = 2;
+      return;
+    }
+  }
+
   if (!target) {
     console.error(`Usage error: "${command}" requires a <folder-or-url> argument.`);
     process.exitCode = 2;
@@ -177,6 +240,12 @@ async function main() {
       const failOn = String(flags['fail-on'] || 'high').toLowerCase();
       if (!Object.hasOwn(SEVERITY_RANK, failOn)) {
         console.error(`Invalid --fail-on value "${failOn}". Expected critical|high|medium|low|none.`);
+        process.exitCode = 2;
+        return;
+      }
+      const format = String(flags.format || (flags.json ? 'json' : 'text')).toLowerCase();
+      if (!['text', 'json', 'sarif'].includes(format)) {
+        console.error(`Invalid --format value "${format}". Expected text|json|sarif.`);
         process.exitCode = 2;
         return;
       }
@@ -205,16 +274,117 @@ async function main() {
         diff = diffPinSnapshot(prev, curr);
       }
 
-      if (flags.json) {
-        console.log(JSON.stringify(diff ? { ...result, diff } : result, null, 2));
+      if (format === 'sarif') {
+        const sarif = toSarif(result, { toolVersion: VERSION });
+        const serialized = `${JSON.stringify(sarif, null, 2)}\n`;
+        if (flags.out) {
+          const outPath = resolve(String(flags.out));
+          mkdirSync(dirname(outPath), { recursive: true });
+          writeFileSync(outPath, serialized, 'utf8');
+          console.log(`Wrote SARIF v2.1.0 report (${sarif.runs[0].results.length} result(s)) to ${outPath}`);
+        } else {
+          process.stdout.write(serialized);
+        }
+      } else if (format === 'json') {
+        const serialized = `${JSON.stringify(diff ? { ...result, diff } : result, null, 2)}\n`;
+        if (flags.out) {
+          const outPath = resolve(String(flags.out));
+          mkdirSync(dirname(outPath), { recursive: true });
+          writeFileSync(outPath, serialized, 'utf8');
+          console.log(`Wrote JSON audit report to ${outPath}`);
+        } else {
+          process.stdout.write(serialized);
+        }
       } else {
-        printAuditText(result, diff);
+        if (flags.out) {
+          const lines = [
+            `AgentGuard Audit v${result.version}`,
+            `Score: ${result.summary.score}/100  Grade: ${result.summary.grade}`,
+            ...result.findings.map((f) => `- [${f.severity.toUpperCase()}] ${f.id} (${f.basis}) ${f.location}: ${f.title}`),
+          ];
+          const outPath = resolve(String(flags.out));
+          mkdirSync(dirname(outPath), { recursive: true });
+          writeFileSync(outPath, `${lines.join('\n')}\n`, 'utf8');
+          console.log(`Wrote text audit report to ${outPath}`);
+        } else {
+          printAuditText(result, diff);
+        }
       }
 
       const threshold = SEVERITY_RANK[failOn];
       const hasFailFinding = result.findings.some((f) => (SEVERITY_RANK[f.severity] ?? 0) >= threshold);
       const hasDrift = Boolean(diff && (diff.status === 'drifted' || diff.status === 'origin_changed'));
       process.exitCode = hasFailFinding || hasDrift ? 1 : 0;
+      return;
+    }
+
+    if (command === 'sign') {
+      if (!flags.private || !flags.origin || !flags.out) {
+        console.error('Usage error: "sign" requires --private <priv.jwk.json>, --origin <https-origin>, and --out <file>.');
+        process.exitCode = 2;
+        return;
+      }
+      if (!(await isEd25519Supported())) {
+        console.error('Error: Web Crypto Ed25519 is not supported in this Node.js runtime.');
+        process.exitCode = 2;
+        return;
+      }
+      const privRaw = JSON.parse(readFileSync(resolve(String(flags.private)), 'utf8'));
+      const privateKeyJwk = privRaw?.privateKeyJwk || privRaw;
+      let publicKeyJwk = privRaw?.publicKeyJwk || undefined;
+      if (flags.public) {
+        const pubRaw = JSON.parse(readFileSync(resolve(String(flags.public)), 'utf8'));
+        publicKeyJwk = pubRaw?.publicKeyJwk || pubRaw;
+      }
+      const bundle = loadFolderBundle(target);
+      const sigDoc = await signBundle({
+        privateKeyJwk,
+        publicKeyJwk,
+        origin: String(flags.origin),
+        networkName: flags.network ? String(flags.network) : '',
+        version: flags['version-tag'] ? String(flags['version-tag']) : '1.0.0',
+        artifacts: bundle.files,
+      });
+      const outPath = resolve(String(flags.out));
+      mkdirSync(dirname(outPath), { recursive: true });
+      writeFileSync(outPath, `${JSON.stringify(sigDoc, null, 2)}\n`, 'utf8');
+      console.log(`Signed bundle (keyId: ${sigDoc.keyId}, digest: ${sigDoc.bundleDigest.slice(0, 12)}…) -> ${outPath}`);
+      return;
+    }
+
+    if (command === 'verify') {
+      const bundle = await loadTarget(target, flags);
+      let signatureDoc = bundle.files['agentguard-signature.json'] || null;
+      if (flags.signature) {
+        const sigPath = resolve(String(flags.signature));
+        if (!existsSync(sigPath)) {
+          throw new Error(`Signature file not found: ${sigPath}`);
+        }
+        signatureDoc = readFileSync(sigPath, 'utf8');
+      }
+      const trustedKeyIds = flags['trusted-key'] ? [String(flags['trusted-key'])] : null;
+      const expectedOrigin = flags.origin ? String(flags.origin) : bundle.origin || null;
+      const res = await verifyBundleSignature({
+        signatureDoc,
+        artifacts: bundle.files,
+        expectedOrigin,
+        trustedKeyIds,
+      });
+
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`Signature Status: ${res.status}  (valid: ${res.valid})`);
+        if (res.keyId) console.log(`Key ID: ${res.keyId}`);
+        if (res.origin) console.log(`Signed Origin: ${res.origin}`);
+        if (res.tamperedFiles.length > 0) console.log(`Tampered Files: ${res.tamperedFiles.join(', ')}`);
+        if (res.missingFiles.length > 0) console.log(`Missing Files: ${res.missingFiles.join(', ')}`);
+        console.log(`Detail: ${res.reason}`);
+      }
+
+      if (res.status === 'valid') process.exitCode = 0;
+      else if (res.status === 'unsupported_runtime') process.exitCode = 2;
+      else process.exitCode = 1;
       return;
     }
 

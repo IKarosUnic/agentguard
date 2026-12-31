@@ -19,10 +19,12 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
   });
 
   const paths = pack.files.map((f) => f.path);
+  assert.equal(paths.length, 6);
   assert.ok(paths.includes('vercel.json'));
   assert.ok(paths.includes('_headers'));
   assert.ok(paths.includes('agentguard-pins.json'));
   assert.ok(paths.includes('.github/workflows/agentguard-conformance.yml'));
+  assert.ok(paths.includes('agentguard-security.test.mjs'));
   assert.ok(paths.includes('HARDENING_PATCHES.md'));
 
   const vercel = JSON.parse(pack.files.find((f) => f.path === 'vercel.json').content);
@@ -31,6 +33,7 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
     '/agent-manifest.json',
     '/links.json',
     '/agent-mcp.json',
+    '/agentguard-signature.json',
     '/.well-known/nsdeploy.json',
     '/.well-known/nsdeploy-agent.json',
     '/clean_demo.network.json',

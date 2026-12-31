@@ -7,10 +7,13 @@
  * Browser-safe: uses zero Node.js built-in imports.
  */
 
+import { buildRegressionTestFile } from './regression-tests.mjs';
+
 const PUBLIC_AGENT_PATHS = [
   '/agent-manifest.json',
   '/links.json',
   '/agent-mcp.json',
+  '/agentguard-signature.json',
   '/.well-known/nsdeploy.json',
   '/.well-known/nsdeploy-agent.json',
 ];
@@ -247,6 +250,32 @@ function buildPatchesMarkdown(auditResult) {
   lines.push('```');
   lines.push('');
 
+  lines.push('## Ed25519 Signing, SARIF & CI Gate');
+  lines.push('');
+  lines.push('```bash');
+  lines.push('# 1. Generate a signing keypair (NEVER commit the private key)');
+  lines.push('agentguard keygen --out-public agentguard-public.jwk.json --out-private agentguard-private.jwk.json');
+  lines.push('');
+  lines.push('# 2. Sign your public bundle');
+  lines.push('agentguard sign ./public --private agentguard-private.jwk.json --origin https://your-site.example --out ./public/agentguard-signature.json');
+  lines.push('');
+  lines.push('# 3. Verify locally or over HTTPS');
+  lines.push('agentguard verify https://your-site.example/');
+  lines.push('');
+  lines.push('# 4. Export OASIS SARIF v2.1.0 for GitHub Code Scanning');
+  lines.push('agentguard audit ./public --format sarif --out agentguard.local.sarif');
+  lines.push('```');
+  lines.push('');
+  lines.push('### Reusable GitHub Action');
+  lines.push('```yaml');
+  lines.push('- uses: IKarosUnic/agentguard@main');
+  lines.push('  with:');
+  lines.push('    target: .');
+  lines.push('    fail-on: high');
+  lines.push('    format: sarif');
+  lines.push('    sarif-output: agentguard.sarif');
+  lines.push('```');
+  lines.push('');
   return lines.join('\n');
 }
 
@@ -306,6 +335,16 @@ export function buildHardeningPack(auditResult, options = {}) {
     path: '.github/workflows/agentguard-conformance.yml',
     content: buildConformanceWorkflow(siteOrigin),
     description: 'Manual GitHub Actions workflow using official Google Chrome (.deb) and upstream check_site.mjs.',
+  });
+
+  files.push({
+    path: 'agentguard-security.test.mjs',
+    content: buildRegressionTestFile(auditResult, {
+      siteLabel: siteOrigin || auditResult?.metadata?.origin || 'agentic-site',
+      pinSnapshot,
+      signatureDoc: options.signatureDoc || null,
+    }),
+    description: 'Auto-generated standalone node:test security regression suite.',
   });
 
   files.push({

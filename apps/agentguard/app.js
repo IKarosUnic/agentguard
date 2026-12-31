@@ -90,7 +90,89 @@ function renderFindings(state) {
   );
 }
 
+function renderSignatureCard(state) {
+  const pill = document.querySelector("#sig-pill");
+  const details = document.querySelector("#sig-details");
+  const trustLabel = document.querySelector("#trusted-keys-label");
+  if (!pill || !details) return;
+
+  const sig = state.signature;
+  if (trustLabel) {
+    trustLabel.textContent = state.trustedKeys?.length
+      ? `Trusted keys: ${state.trustedKeys.join(", ")}`
+      : "No pinned signing keys yet.";
+  }
+  if (!sig) {
+    pill.className = "pill pill-unsigned";
+    pill.textContent = "Unsigned";
+    details.textContent = "No bundle loaded yet.";
+    return;
+  }
+
+  let label = "Unsigned";
+  let pillCls = "pill pill-unsigned";
+  if (sig.status === "valid") {
+    label = "Valid Ed25519";
+    pillCls = "pill pill-pass";
+  } else if (sig.status === "key_rotated") {
+    label = "Key Rotated";
+    pillCls = "pill pill-rotated";
+  } else if (sig.status === "unsupported_runtime") {
+    label = "Unsupported Runtime";
+    pillCls = "pill pill-unsigned";
+  } else if (sig.status !== "unsigned") {
+    label = `Tampered / ${sig.status}`;
+    pillCls = "pill pill-critical";
+  }
+  pill.className = pillCls;
+  pill.textContent = label;
+
+  const lines = [sig.reason || "No signature metadata."];
+  if (sig.keyId) lines.push(`Key ID: ${sig.keyId}${sig.version ? ` · Version: ${sig.version}` : ""}${sig.issuedAt ? ` · Issued: ${sig.issuedAt}` : ""}`);
+  if (sig.origin) lines.push(`Signed Origin: ${sig.origin}`);
+  if (sig.tamperedFiles?.length) lines.push(`Tampered Files: ${sig.tamperedFiles.join(", ")}`);
+  if (sig.missingFiles?.length) lines.push(`Missing Files: ${sig.missingFiles.join(", ")}`);
+  details.replaceChildren(...lines.map((line) => el("div", { textContent: line })));
+}
+
+function renderChaosReplay(state) {
+  const board = document.querySelector("#chaos-scoreboard");
+  const listEl = document.querySelector("#chaos-list");
+  if (!board || !listEl) return;
+  const replay = state.lastChaosReplay;
+  if (!replay) {
+    board.classList.add("hidden");
+    listEl.replaceChildren();
+    return;
+  }
+  board.classList.remove("hidden");
+  document.querySelector("#score-unshielded").textContent = `${replay.summary.unshieldedPassed} / ${replay.summary.total}`;
+  document.querySelector("#score-shielded").textContent = `${replay.summary.shieldedPassed} / ${replay.summary.total}`;
+
+  listEl.replaceChildren(
+    ...replay.scenarios.map((s) =>
+      el("div", { className: "chaos-row" }, [
+        el("div", { style: "display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;" }, [
+          el("strong", { textContent: s.title }),
+          el("span", { className: "muted", textContent: s.specRef }),
+        ]),
+        el("div", { className: "chaos-cols" }, [
+          el("div", {}, [
+            el("span", { className: `pill ${s.unshielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.unshielded.passed ? "Unshielded PASS" : "Unshielded FAIL" }),
+            el("div", { className: "muted", style: "margin-top:4px;", textContent: s.unshielded.detail }),
+          ]),
+          el("div", {}, [
+            el("span", { className: `pill ${s.shielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.shielded.passed ? "Shielded PASS" : "Shielded FAIL" }),
+            el("div", { className: "muted", style: "margin-top:4px;", textContent: s.shielded.detail }),
+          ]),
+        ]),
+      ])
+    )
+  );
+}
+
 function renderPinTab(state) {
+  renderSignatureCard(state);
   const sumEl = document.querySelector("#pin-summary");
   const driftEl = document.querySelector("#drift-details");
   const diffPre = document.querySelector("#instruction-diff");
@@ -143,6 +225,7 @@ function renderPinTab(state) {
 }
 
 function renderSandboxTab(state) {
+  renderChaosReplay(state);
   const outEl = document.querySelector("#sandbox-output");
   if (state.lastSandboxResult) {
     outEl.textContent = JSON.stringify(state.lastSandboxResult, null, 2);
@@ -341,6 +424,13 @@ function wireUi() {
     App.page.importPinsJson(await file.text());
   });
 
+  // Trust key actions
+  document.querySelector("#btn-trust-key").addEventListener("click", () => App.page.trustCurrentKey());
+  document.querySelector("#btn-clear-keys").addEventListener("click", () => App.page.clearTrustedKeys());
+
+  // Chaos replay button
+  document.querySelector("#btn-chaos-replay").addEventListener("click", () => App.page.runChaosReplay());
+
   // Sandbox buttons
   for (const btn of document.querySelectorAll("[data-scenario]")) {
     btn.addEventListener("click", () => App.page.runShieldSandbox({ scenario: btn.getAttribute("data-scenario") }));
@@ -363,6 +453,12 @@ function wireUi() {
     const files = App.page.getViewState().pack?.files || [];
     const combined = files.map((f) => `# === ${f.path} ===\n\n${f.content}`).join("\n\n");
     downloadText("agentguard-hardening-pack.md", combined);
+  });
+  document.querySelector("#btn-export-sarif").addEventListener("click", () => {
+    downloadText("agentguard.sarif", App.page.exportSarifJson());
+  });
+  document.querySelector("#btn-copy-action").addEventListener("click", () => {
+    navigator.clipboard?.writeText(document.querySelector("#action-snippet").textContent);
   });
 }
 

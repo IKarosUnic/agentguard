@@ -261,7 +261,7 @@ export async function loadUrlBundle(targetUrl, options = {}) {
   }
 
   // Optional public artifacts
-  for (const optionalRel of ['links.json', 'index.html', 'site-actions.js', 'site.js', 'bridge/bridge-actions.js']) {
+  for (const optionalRel of ['links.json', 'index.html', 'site-actions.js', 'site.js', 'bridge/bridge-actions.js', 'agentguard-signature.json']) {
     try {
       const res = await fetchWithGuards(new URL(optionalRel, folderUrl).href, opts);
       redirectTrace.push(...res.redirects);

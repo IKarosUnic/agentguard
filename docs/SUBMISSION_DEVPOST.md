@@ -15,9 +15,9 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 ## What It Does
 - **Zero-Key Security Workbench (`apps/agentguard`):** Audit local folders (`webkitdirectory` + drag-and-drop with zero upload), public HTTPS URLs, or AgentGuard itself across 9 deterministic rule groups (`AG-ACT-*`, `AG-POL-*`, `AG-SUP-*`, `AG-KEY-*`, `AG-SEC-*`, `AG-PII-*`, `AG-GRF-*`, `AG-INJ-*`, `AG-S1-*`).
 - **Interactive Inline-SVG Agent Graph:** Visualizes `front_agent`, specialists, `site_action` effects (`read`/`write`/`irreversible`), peers, MCP servers, delegation cycles, and indirect prompt-injection taint paths (`AG-INJ-001`).
-- **SHA-256 Anti-Drift Pinning & Live `v1 → v2` Diff:** Compares canonical SHA-256 snapshots across two independent HTTPS origins (Vercel + Netlify), escalating `irreversible → write` downgrades and bridge `write: "*"` openings to `critical`, showing a unified instruction diff, and exposing hidden payload tails past 140 characters.
-- **Drop-In Browser Shield (`packages/agentguard-shield`):** Standalone ES module wrapper around `registerActions(actions)` with CSP-safe JSON Schema validation, closure-private BYOK key canary & PII scanning, bridge caller origin checks, `write` confirmation gate, timeout/`unknownOutcome` handling (zero auto-retry), and sanitized observable execution receipts.
-- **Hardening Pack & CLI (`packages/agentguard-core`):** Generates scoped `vercel.json`, `_headers`, `agentguard-pins.json`, an Ubuntu Google Chrome `.deb` conformance GitHub Actions workflow, and actionable patch guides — usable from both browser and Node.js 22+ CLI (`audit`, `pin`, `diff`, `harden`).
+- **Ed25519 Publisher Signing & SHA-256 Anti-Drift Pinning:** Live `v1` verifies **Valid Ed25519** on first visit (zero prior pin needed), while `v2` fails **Tampered Artifact (`AG-SIG-001` critical)** when paired with `v1`'s signature. Combined with SHA-256 pinning and semantic diffing, it escalates `irreversible → write` downgrades and bridge `write: "*"` openings to `critical`, shows a unified instruction diff, and exposes hidden payload tails past 140 characters.
+- **Unshielded vs Shielded Defensive Chaos Replay (`1/8 → 8/8`):** Runs 8 real in-memory scenarios side-by-side (`irreversible` baseline passes unshielded `1/8`; AgentGuard Shield blocks silent writes, 140-char truncation, canary leaks, wildcard bridge writes, timeouts without retries, duplicate in-flight writes, and tampered Ed25519 manifests for `8/8`).
+- **Hardening Pack (6 Files), SARIF v2.1.0 & Reusable GitHub Action:** Generates scoped `vercel.json`, `_headers`, `agentguard-pins.json`, an Ubuntu Google Chrome `.deb` conformance workflow, a standalone executable `agentguard-security.test.mjs` regression suite, and actionable patch guides — plus OASIS SARIF v2.1.0 export and `uses: IKarosUnic/agentguard@main` for GitHub Code Scanning.
 
 ## How We Built It
 - **Pure static HTML/CSS/ESM** with **zero build step** and **zero runtime npm dependencies** across the entire monorepo.
@@ -40,7 +40,7 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 
 ## What's Next
 - Re-run `conformance.yml` with a live BYOK key (`P2` real-model verification) once provider credits are configured.
-- Optional signed pin bundles (ECDSA P-256 via Web Crypto) and community rule presets.
+- Optional community rule presets and multi-signer publisher key rings.
 
 ## Try It Out
 - **Live Workbench (Vercel):** https://agentguard-pink.vercel.app

@@ -1,0 +1,24 @@
+AgentGuard
+Apache-2.0 License
+https://github.com/IKarosUnic/agentguard
+
+This product includes software developed for AgentGuard, licensed under the
+Apache License, Version 2.0 (see LICENSE).
+
+Upstream Reference Runtime
+--------------------------
+The unmodified browser runtime files under apps/*/runtime/ are copied verbatim
+from cognizant-ai-labs/agentic-web (SHA-256 verified by scripts/verify-runtime.mjs).
+Source: https://github.com/cognizant-ai-labs/agentic-web
+
+Architectural Pattern Attribution
+---------------------------------
+Selected architectural patterns in AgentGuard v2 — specifically the defensive
+chaos verification replay pattern, the OASIS SARIF v2.1.0 export structure,
+and the concept of auto-generated security regression test suites — were
+inspired by the author's own MIT-licensed project IKarosUnic/FaultGraph-BX
+(https://github.com/IKarosUnic/FaultGraph-BX).
+
+No BoxLang, JDK, or Ollama code was copied from FaultGraph-BX; all modules in
+AgentGuard are implemented cleanly from scratch in pure ES modules (JavaScript)
+with zero runtime npm dependencies.

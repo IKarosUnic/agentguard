@@ -255,6 +255,7 @@ async function main() {
     { path: `${prefix}/demo_peer_booking.network.json`, optional: false },
     { path: `${prefix}/links.json`, optional: false },
     { path: `${prefix}/agent-mcp.json`, optional: false },
+    { path: `${prefix}/agentguard-signature.json`, optional: false },
     { path: `${prefix}/.well-known/nsdeploy.json`, optional: true },
     { path: `${prefix}/.well-known/nsdeploy-agent.json`, optional: true },
   ];

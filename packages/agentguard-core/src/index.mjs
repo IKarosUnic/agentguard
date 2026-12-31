@@ -9,3 +9,12 @@ export { canonicalizeJson, canonicalStringify, sha256Hex, unifiedLineDiff } from
 export { auditBundle } from './rules.mjs';
 export { createPinSnapshot, diffPinSnapshot } from './pinning.mjs';
 export { buildHardeningPack } from './hardening.mjs';
+export {
+  isEd25519Supported,
+  generateSigningKeyPair,
+  buildSignablePayload,
+  signBundle,
+  verifyBundleSignature,
+} from './signatures.mjs';
+export { toSarif } from './sarif.mjs';
+export { buildRegressionTestFile } from './regression-tests.mjs';

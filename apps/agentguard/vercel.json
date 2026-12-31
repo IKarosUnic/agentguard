@@ -17,6 +17,10 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/agentguard-signature.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/.well-known/nsdeploy.json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },

@@ -10,6 +10,9 @@
 /agent-mcp.json
   Access-Control-Allow-Origin: *
 
+/agentguard-signature.json
+  Access-Control-Allow-Origin: *
+
 /.well-known/nsdeploy.json
   Access-Control-Allow-Origin: *
 

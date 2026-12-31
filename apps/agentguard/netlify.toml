@@ -22,6 +22,11 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/agentguard-signature.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/.well-known/nsdeploy.json"
   [headers.values]
     Access-Control-Allow-Origin = "*"

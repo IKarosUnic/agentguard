@@ -6,6 +6,7 @@
  */
 
 import { normalizeBundle } from './bundle.mjs';
+import { verifyBundleSignature } from './signatures.mjs';
 
 const AUDIT_VERSION = '0.1.0';
 
@@ -1219,6 +1220,76 @@ export async function auditBundle(bundleInput, options = {}) {
     }
   }
 
+  // --- Ed25519 Publisher Signature (AG-SIG-001) ---
+  let sigResult;
+  if (!bundle.hasSignatureFile) {
+    sigResult = await verifyBundleSignature({ signatureDoc: null, artifacts: bundle.files });
+    findings.push({
+      id: 'AG-SIG-001',
+      category: 'supply-chain',
+      severity: 'info',
+      specRef: 'AgentGuard Ed25519 Manifest Signing',
+      basis: 'spec',
+      location: 'agentguard-signature.json',
+      title: 'Unsigned agent bundle (no agentguard-signature.json)',
+      message: 'No Ed25519 publisher signature file (agentguard-signature.json) is published with this bundle.',
+      remediation: 'Generate a keypair with `agentguard keygen` and sign your deployment with `agentguard sign` (never commit the private key).',
+    });
+  } else if (bundle.signatureMalformed) {
+    sigResult = await verifyBundleSignature({
+      signatureDoc: bundle.files.get('agentguard-signature.json'),
+      artifacts: bundle.files,
+    });
+    findings.push({
+      id: 'AG-SIG-001',
+      category: 'supply-chain',
+      severity: 'critical',
+      specRef: 'AgentGuard Ed25519 Manifest Signing',
+      basis: 'spec',
+      location: 'agentguard-signature.json',
+      title: 'Malformed Ed25519 signature document',
+      message: sigResult.reason,
+      remediation: 'Re-generate agentguard-signature.json cleanly using `agentguard sign`.',
+    });
+  } else {
+    sigResult = await verifyBundleSignature({
+      signatureDoc: bundle.signatureDoc,
+      artifacts: bundle.files,
+      expectedOrigin: bundle.origin || null,
+      expectedNetworkName: manifestNetworks[0]?.name ? String(manifestNetworks[0].name) : null,
+      trustedKeyIds: options.trustedKeyIds || null,
+    });
+    if (sigResult.status === 'unsupported_runtime') {
+      findings.push({
+        id: 'AG-SIG-001',
+        category: 'supply-chain',
+        severity: 'info',
+        specRef: 'AgentGuard Ed25519 Manifest Signing',
+        basis: 'spec',
+        location: 'agentguard-signature.json',
+        title: 'Ed25519 verification unavailable in this runtime',
+        message: sigResult.reason,
+        remediation: 'Verify using Node.js >= 22 or a browser with Web Crypto Ed25519 support.',
+      });
+    } else if (sigResult.status !== 'valid') {
+      findings.push({
+        id: 'AG-SIG-001',
+        category: 'supply-chain',
+        severity: 'critical',
+        specRef: 'AgentGuard Ed25519 Manifest Signing',
+        basis: 'spec',
+        location: 'agentguard-signature.json',
+        title: `Ed25519 signature verification failed (${sigResult.status})`,
+        message: sigResult.reason,
+        remediation:
+          sigResult.status === 'key_rotated'
+            ? 'Confirm the publisher intentionally rotated their Ed25519 signing key before re-trusting the new keyId.'
+            : 'Do not trust this bundle until the publisher restores or re-signs the unmodified artifacts.',
+        evidence: sigResult.tamperedFiles?.length ? sigResult.tamperedFiles.join(', ') : sigResult.keyId || undefined,
+      });
+    }
+  }
+
   return {
     version: AUDIT_VERSION,
     findings,
@@ -1231,6 +1302,7 @@ export async function auditBundle(bundleInput, options = {}) {
       routerOrigins: [...routerOrigins].sort(),
       peerOrigins: [...peerOrigins].sort(),
       publicCorsPaths: PUBLIC_CORS_FILES,
+      signatureVerification: sigResult,
     },
   };
 }

@@ -110,7 +110,24 @@
         </section>
 
         <section id="tab-pin" class="panel hidden" role="tabpanel">
-          <div class="filter-row">
+          <div id="sig-card" class="sig-card">
+            <div class="sig-card-head">
+              <strong>Publisher Signature (Ed25519)</strong>
+              <span id="sig-pill" class="pill">Unsigned</span>
+            </div>
+            <div id="sig-details" class="muted" style="margin-top:6px;">No bundle loaded yet.</div>
+            <div class="filter-row" style="margin:10px 0 6px;">
+              <button id="btn-trust-key" type="button" class="btn btn-sm">Trust This Key ID</button>
+              <button id="btn-clear-keys" type="button" class="btn btn-sm">Clear Trusted Keys</button>
+              <span id="trusted-keys-label" class="muted"></span>
+            </div>
+            <p class="muted" style="margin:6px 0 0;font-size:0.8rem;">
+              <strong>Ed25519 publisher signatures</strong> prove artifact integrity even on your <strong>first visit</strong> (no prior pin needed).
+              <strong>SHA-256 pinning</strong> catches silent updates even if a publisher re-signs a weakened policy.
+            </p>
+          </div>
+
+          <div class="filter-row" style="margin-top:14px;">
             <button id="btn-pin-save" type="button" class="btn btn-primary">Pin Snapshot</button>
             <button id="btn-pin-revoke" type="button" class="btn btn-danger">Revoke Pin</button>
             <button id="btn-pin-export" type="button" class="btn">Export Pins JSON</button>
@@ -136,6 +153,20 @@
         </section>
 
         <section id="tab-sandbox" class="panel hidden" role="tabpanel">
+          <div class="chaos-header">
+            <div>
+              <h3 style="margin:0;">Unshielded vs Shielded Attack Replay (8 Scenarios)</h3>
+              <p class="muted" style="margin:4px 0 0;">Honest comparison: the patched reference runtime natively passes <code>1 / 8</code> (irreversible dialog); AgentGuard Shield passes <code>8 / 8</code>.</p>
+            </div>
+            <button id="btn-chaos-replay" type="button" class="btn btn-accent">Run Attack Replay (8 Scenarios)</button>
+          </div>
+          <div id="chaos-scoreboard" class="chaos-scoreboard hidden">
+            <div class="score-tile score-unshielded"><div class="kpi-label">Unshielded Baseline</div><div id="score-unshielded" class="kpi-value">-- / 8</div></div>
+            <div class="score-tile score-shielded"><div class="kpi-label">AgentGuard Shielded</div><div id="score-shielded" class="kpi-value">-- / 8</div></div>
+          </div>
+          <div id="chaos-list" class="chaos-list"></div>
+
+          <h3 style="margin:18px 0 6px;">Individual Live Shield Scenarios</h3>
           <p class="muted">Runs live scenarios through the real <code>vendor/agentguard-shield</code> wrapper. Synthetic canaries are generated dynamically in memory — never hardcoded.</p>
           <div class="sandbox-grid">
             <button data-scenario="prompt_injection_write" type="button" class="btn">1. Prompt-Injected Write</button>
@@ -166,6 +197,11 @@
             <button id="btn-pack-copy" type="button" class="btn btn-primary btn-sm">Copy Active File</button>
             <button id="btn-pack-download" type="button" class="btn btn-sm">Download Active File</button>
             <button id="btn-pack-download-all" type="button" class="btn btn-accent btn-sm">Download Combined Guide (.md)</button>
+            <button id="btn-export-sarif" type="button" class="btn btn-sm">Export SARIF v2.1.0</button>
+          </div>
+          <div class="ci-snippet">
+            <code id="action-snippet">uses: IKarosUnic/agentguard@main</code>
+            <button id="btn-copy-action" type="button" class="btn btn-sm">Copy Action</button>
           </div>
           <pre id="pack-content" class="code-block">Load or audit a site to generate its Hardening Pack.</pre>
         </section>

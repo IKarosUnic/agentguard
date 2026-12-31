@@ -1,0 +1,114 @@
+name: "AgentGuard Audit"
+description: "Static security audit, anti-drift verification, Ed25519 signature check, and SARIF v2.1.0 export for Open Agentic Websites."
+
+inputs:
+  target:
+    description: "Local site folder or public HTTPS URL to audit/verify"
+    required: true
+  fail-on:
+    description: "Fail threshold severity (critical, high, medium, low, none)"
+    required: false
+    default: "high"
+  format:
+    description: "Output format (sarif, json, text)"
+    required: false
+    default: "sarif"
+  sarif-output:
+    description: "File path to write SARIF output when format is sarif"
+    required: false
+    default: "agentguard.sarif"
+  pins:
+    description: "Optional path to agentguard-pins.json for drift detection"
+    required: false
+    default: ""
+  allow-loopback:
+    description: "Set to true to allow auditing http://127.0.0.1 / localhost"
+    required: false
+    default: "false"
+  verify-signature:
+    description: "Set to true to run Ed25519 signature verification after audit"
+    required: false
+    default: "false"
+
+outputs:
+  score:
+    description: "Audit score (0-100)"
+    value: ${{ steps.run.outputs.score }}
+  grade:
+    description: "Audit grade (A-F)"
+    value: ${{ steps.run.outputs.grade }}
+  exit-code:
+    description: "Exit code returned by AgentGuard CLI"
+    value: ${{ steps.run.outputs.exit-code }}
+  sarif-path:
+    description: "Path to generated SARIF v2.1.0 file (empty when format != sarif)"
+    value: ${{ steps.run.outputs.sarif-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run AgentGuard CLI
+      id: run
+      shell: bash
+      env:
+        AG_TARGET: ${{ inputs.target }}
+        AG_FAIL_ON: ${{ inputs.fail-on }}
+        AG_FORMAT: ${{ inputs.format }}
+        AG_SARIF_OUT: ${{ inputs.sarif-output }}
+        AG_PINS: ${{ inputs.pins }}
+        AG_ALLOW_LOOPBACK: ${{ inputs.allow-loopback }}
+        AG_VERIFY_SIG: ${{ inputs.verify-signature }}
+      run: |
+        set +e
+        CLI="${{ github.action_path }}/packages/agentguard-core/bin/agentguard.mjs"
+        ARGS=("audit" "$AG_TARGET" "--fail-on" "$AG_FAIL_ON" "--format" "$AG_FORMAT")
+        if [ -n "$AG_PINS" ]; then
+          ARGS+=("--pins" "$AG_PINS")
+        fi
+        if [ "$AG_ALLOW_LOOPBACK" = "true" ]; then
+          ARGS+=("--allow-loopback")
+        fi
+        if [ "$AG_FORMAT" = "sarif" ]; then
+          ARGS+=("--out" "$AG_SARIF_OUT")
+          echo "sarif-path=$AG_SARIF_OUT" >> "$GITHUB_OUTPUT"
+        else
+          echo "sarif-path=" >> "$GITHUB_OUTPUT"
+        fi
+
+        OUTPUT="$(node "$CLI" "${ARGS[@]}")"
+        AUDIT_EXIT=$?
+        if [ -n "$OUTPUT" ]; then
+          printf '%s\n' "$OUTPUT"
+        fi
+
+        # Extract score/grade cleanly via JSON report if SARIF or text mode ran
+        if [ "$AG_FORMAT" = "sarif" ] && [ -f "$AG_SARIF_OUT" ]; then
+          META="$(node -e 'const fs=require("fs"); const s=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const p=s.runs?.[0]?.properties||{}; console.log((p.score??"")+":"+(p.grade??""));' "$AG_SARIF_OUT")"
+          echo "score=${META%%:*}" >> "$GITHUB_OUTPUT"
+          echo "grade=${META#*:}" >> "$GITHUB_OUTPUT"
+        elif [ "$AG_FORMAT" = "json" ]; then
+          META="$(printf '%s' "$OUTPUT" | node -e 'const fs=require("fs"); const d=JSON.parse(fs.readFileSync(0,"utf8")); console.log((d.summary?.score??"")+":"+(d.summary?.grade??""));')"
+          echo "score=${META%%:*}" >> "$GITHUB_OUTPUT"
+          echo "grade=${META#*:}" >> "$GITHUB_OUTPUT"
+        else
+          SCORE="$(printf '%s\n' "$OUTPUT" | sed -n 's/^Score: \([0-9]*\)\/100.*/\1/p' | head -n 1)"
+          GRADE="$(printf '%s\n' "$OUTPUT" | sed -n 's/.*Grade: \([A-F]\).*/\1/p' | head -n 1)"
+          echo "score=$SCORE" >> "$GITHUB_OUTPUT"
+          echo "grade=$GRADE" >> "$GITHUB_OUTPUT"
+        fi
+
+        FINAL_EXIT=$AUDIT_EXIT
+        if [ "$AG_VERIFY_SIG" = "true" ]; then
+          V_ARGS=("verify" "$AG_TARGET")
+          if [ "$AG_ALLOW_LOOPBACK" = "true" ]; then
+            V_ARGS+=("--allow-loopback")
+          fi
+          node "$CLI" "${V_ARGS[@]}"
+          V_EXIT=$?
+          if [ "$V_EXIT" -ne 0 ] && [ "$FINAL_EXIT" -eq 0 ]; then
+            FINAL_EXIT=$V_EXIT
+          fi
+        fi
+
+        echo "exit-code=$FINAL_EXIT" >> "$GITHUB_OUTPUT"
+        exit "$FINAL_EXIT"

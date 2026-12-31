@@ -17,3 +17,10 @@ Thumbs.db
 *.swp
 *.swo
 *~
+
+# Private signing keys & local SARIF dumps
+*.pem
+*.key
+*.pkcs8.json
+agentguard-private*.json
+*.local.sarif

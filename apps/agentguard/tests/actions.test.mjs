@@ -33,10 +33,20 @@ test('apps/agentguard registers all 7 shielded actions and executes core flows',
   assert.equal(verify.status, 'drifted');
   assert.equal(verify.highestSeverity, 'critical');
 
-  // Hardening pack
+  // Hardening pack (now 6 files including agentguard-security.test.mjs)
   const pack = await actions.get('build_hardening_pack').execute({ platform: 'both' });
   assert.equal(pack.ok, true);
-  assert.ok(pack.fileCount >= 4);
+  assert.equal(pack.fileCount, 6);
+  assert.ok(pack.files.some((f) => f.path === 'agentguard-security.test.mjs'));
+
+  // Chaos replay (1/8 -> 8/8) and SARIF v2.1.0 export
+  const replay = await App.page.runChaosReplay();
+  assert.equal(replay.summary.unshieldedPassed, 1);
+  assert.equal(replay.summary.shieldedPassed, 8);
+  assert.equal(replay.summary.total, 8);
+
+  const sarif = JSON.parse(App.page.exportSarifJson());
+  assert.equal(sarif.version, '2.1.0');
 
   // Shield sandbox scenarios
   for (const scenario of ['prompt_injection_write', 'long_payload_140', 'slow_peer_timeout', 'canary_key_leak']) {

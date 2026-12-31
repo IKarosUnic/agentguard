@@ -21,6 +21,10 @@
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {
+      "source": "/v1/agentguard-signature.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
       "source": "/v1/.well-known/nsdeploy.json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
@@ -42,6 +46,10 @@
     },
     {
       "source": "/v2/agent-mcp.json",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    },
+    {
+      "source": "/v2/agentguard-signature.json",
       "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
     },
     {

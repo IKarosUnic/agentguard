@@ -35,6 +35,11 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/v1/agentguard-signature.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/v1/.well-known/nsdeploy.json"
   [headers.values]
     Access-Control-Allow-Origin = "*"
@@ -61,6 +66,11 @@
 
 [[headers]]
   for = "/v2/agent-mcp.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/v2/agentguard-signature.json"
   [headers.values]
     Access-Control-Allow-Origin = "*"
 

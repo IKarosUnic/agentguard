@@ -52,7 +52,58 @@ test('CLI pin, diff, and harden workflows succeed with expected exit codes', () 
     assert.equal(hardenRes.status, 0, hardenRes.stderr);
     assert.ok(existsSync(join(hardenDir, 'vercel.json')));
     assert.ok(existsSync(join(hardenDir, '_headers')));
+    assert.ok(existsSync(join(hardenDir, 'agentguard-security.test.mjs')));
     assert.ok(existsSync(join(hardenDir, 'HARDENING_PATCHES.md')));
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('CLI keygen, sign, and verify workflows succeed end-to-end', () => {
+  const tempDir = mkdtempSync(join(tmpdir(), 'agentguard-sig-cli-'));
+  try {
+    const pubPath = join(tempDir, 'pub.jwk.json');
+    const privPath = join(tempDir, 'priv.jwk.json');
+    const sigPath = join(tempDir, 'agentguard-signature.json');
+
+    const kg = runCli(['keygen', '--out-public', pubPath, '--out-private', privPath]);
+    assert.equal(kg.status, 0, kg.stderr);
+    assert.ok(existsSync(pubPath));
+    assert.ok(existsSync(privPath));
+
+    // Refuse overwrite without --force
+    const kgRefuse = runCli(['keygen', '--out-public', pubPath, '--out-private', privPath]);
+    assert.equal(kgRefuse.status, 2);
+
+    const signRes = runCli([
+      'sign',
+      'fixtures/clean-site',
+      '--private',
+      privPath,
+      '--public',
+      pubPath,
+      '--origin',
+      'https://clean.example',
+      '--out',
+      sigPath,
+    ]);
+    assert.equal(signRes.status, 0, signRes.stderr);
+
+    const verifyOk = runCli([
+      'verify',
+      'fixtures/clean-site',
+      '--signature',
+      sigPath,
+      '--origin',
+      'https://clean.example',
+      '--json',
+    ]);
+    assert.equal(verifyOk.status, 0, verifyOk.stderr);
+    assert.equal(JSON.parse(verifyOk.stdout).status, 'valid');
+
+    const verifyV2 = runCli(['verify', 'apps/demo-peer/v2', '--json']);
+    assert.equal(verifyV2.status, 1);
+    assert.equal(JSON.parse(verifyV2.stdout).status, 'tampered_artifact');
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }

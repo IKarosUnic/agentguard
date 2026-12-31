@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "Ed25519",
+  "keyId": "debb87002b9ec656",
+  "publicKeyJwk": {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "x": "dWyzrUahL2wB7O9oHoDwFXmWJ5C0eisgiPxsrzs_dt8"
+  },
+  "issuedAt": "2026-12-31T07:17:25.467Z",
+  "version": "1.0.0",
+  "origin": "https://agentguard-demo-peer.netlify.app",
+  "networkName": "demo_peer_booking",
+  "bundleDigest": "0d3b2da38ae39d10fe6ea7a1904783f72a0f34927b610cbb3bbeb7681bd10acd",
+  "artifacts": {
+    "agent-manifest.json": "cf2a1af199194349a0f0b280e87c74bd59248579bd557287b4fc52d1a6327f66",
+    "bridge/bridge-actions.js": "cd3d15e43db2ab9ae383390a68c3d847c13bfe81cebfdc22a8eea141ba12f581",
+    "demo_peer_booking.network.json": "3742371011da6aa4834f4d3993aa4256e3d9c0cbe9a719beea89cece5d891800",
+    "links.json": "e30011c9103d94896d0d8e759a6f5e0bcb3fcd70c2f845ba6a7469eb267757fd"
+  },
+  "signature": "gr6U-CXzcUR9aTGBvNzLpQwx1knh13rsmg4yvwMs__eR6P0pwTYbjEtqaqLxpJaiQr4FEduRwCqgbYaStzvtAQ"
+}

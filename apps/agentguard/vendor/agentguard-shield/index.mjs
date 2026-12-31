@@ -11,3 +11,4 @@ export { createCanaryVault, scanArguments } from './pii-canary.mjs';
 export { createReceiptStore } from './receipts.mjs';
 export { preflightPeerCheck } from './preflight.mjs';
 export { sha256Hex, canonicalStringify } from './crypto-utils.mjs';
+export { runDefensiveChaosReplay } from './chaos-replay.mjs';

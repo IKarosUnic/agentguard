@@ -579,6 +579,20 @@ export function normalizeBundle(filesInput, metadata = {}) {
     }
   }
 
+  // Optional Ed25519 signature document
+  const hasSignatureFile = files.has('agentguard-signature.json');
+  /** @type {Record<string, unknown> | null} */
+  let signatureDoc = null;
+  let signatureMalformed = false;
+  if (hasSignatureFile) {
+    try {
+      signatureDoc = JSON.parse(files.get('agentguard-signature.json') ?? '');
+    } catch (err) {
+      signatureMalformed = true;
+      parseErrors.push({ file: 'agentguard-signature.json', error: /** @type {Error} */ (err).message });
+    }
+  }
+
   return {
     files,
     parseErrors,
@@ -587,6 +601,9 @@ export function normalizeBundle(filesInput, metadata = {}) {
     networks,
     referencedNetworkFiles,
     hoconFiles,
+    hasSignatureFile,
+    signatureDoc,
+    signatureMalformed,
     siteActions: siteActionsInfo.actions,
     siteActionsHasThrow: siteActionsInfo.throwsInExecute,
     bridgeActions,
