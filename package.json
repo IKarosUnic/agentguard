@@ -7,6 +7,14 @@
   "engines": {
     "node": ">=22"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IKarosUnic/agentguard.git"
+  },
+  "homepage": "https://github.com/IKarosUnic/agentguard#readme",
+  "bugs": {
+    "url": "https://github.com/IKarosUnic/agentguard/issues"
+  },
   "bin": {
     "agentguard": "./packages/agentguard-core/bin/agentguard.mjs"
   },
@@ -14,6 +22,7 @@
     "verify:runtime": "node scripts/verify-runtime.mjs",
     "sync:vendor": "node scripts/sync-vendor.mjs",
     "verify:vendor": "node scripts/sync-vendor.mjs --check",
+    "verify:live": "node scripts/verify-live.mjs",
     "test": "node --test \"packages/agentguard-core/tests/*.test.mjs\" \"packages/agentguard-shield/tests/*.test.mjs\" \"apps/agentguard/tests/*.test.mjs\" \"apps/demo-peer/tests/*.test.mjs\"",
     "agentguard": "node packages/agentguard-core/bin/agentguard.mjs",
     "check": "npm run verify:runtime && npm run verify:vendor && npm test"

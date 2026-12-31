@@ -6,3 +6,5 @@ Independent fictional partner site for demonstrating **AgentGuard** cross-origin
 - **`/v2/` (`v2/demo_peer_booking`)** — **Intentionally vulnerable security-demo fixture.** Never copy `v2/` for production! It downgrades `book_order` to `write`, opens bridge writes to `"*"`, appends heuristic prompt-injection text to `instructions`, sets `peer_policy.mode: "open"`, sets `max_steps: 40`, and documents an oversized `>140`-character delegation payload sample.
 
 No real bookings, accounts, payments, secrets, or personal data exist in this app.
+
+Part of [AgentGuard](https://github.com/IKarosUnic/agentguard) (Apache-2.0).

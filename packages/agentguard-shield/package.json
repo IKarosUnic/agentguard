@@ -6,6 +6,15 @@
   "engines": {
     "node": ">=22"
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IKarosUnic/agentguard.git",
+    "directory": "packages/agentguard-shield"
+  },
+  "homepage": "https://github.com/IKarosUnic/agentguard/tree/main/packages/agentguard-shield",
+  "bugs": {
+    "url": "https://github.com/IKarosUnic/agentguard/issues"
+  },
   "main": "./src/index.mjs",
   "exports": {
     ".": "./src/index.mjs"
