@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:05,000
+Websites on the Open Agentic Web can call each other right inside your browser.
+
+2
+00:00:05,000 --> 00:00:10,500
+That creates real risks: silent write actions, truncated consent cards, and partner drift.
+
+3
+00:00:10,500 --> 00:00:15,000
+Meet AgentGuard: an open-source security auditor, SHA-256 pinner, and browser shield.
+
+4
+00:00:15,000 --> 00:00:20,000
+AgentGuard runs with zero build step and zero runtime dependencies.
+
+5
+00:00:20,000 --> 00:00:24,000
+You do not need an API key to use the workbench.
+
+6
+00:00:24,000 --> 00:00:28,500
+You can audit AgentGuard live on Vercel, load a local folder, or check a public HTTPS URL.
+
+7
+00:00:28,500 --> 00:00:32,000
+Right now, AgentGuard scores 93 out of 100, Grade A, with zero critical findings.
+
+8
+00:00:32,000 --> 00:00:37,500
+In the Agent Graph tab, AgentGuard renders the delegation map with pure inline SVG.
+
+9
+00:00:37,500 --> 00:00:42,500
+Dashed amber edges highlight indirect prompt-injection blast radius.
+
+10
+00:00:42,500 --> 00:00:48,000
+You can immediately see which agents talk to external partners and reach mutating tools.
+
+11
+00:00:48,000 --> 00:00:53,000
+Now let's test live cross-origin drift against our second site on Netlify.
+
+12
+00:00:53,000 --> 00:00:57,500
+First, I load Portside Booking Peer v1 and save its SHA-256 pin.
+
+13
+00:00:57,500 --> 00:01:01,500
+Next, I switch to v2, which shares the exact same network name.
+
+14
+00:01:01,500 --> 00:01:06,500
+AgentGuard catches critical drift: book_order downgraded to write, bridge opened to everyone, and new instructions appeared.
+
+15
+00:01:06,500 --> 00:01:10,000
+It also exposes the full hidden payload past the native 140-character preview.
+
+16
+00:01:10,000 --> 00:01:15,000
+In the Shield Sandbox, every scenario runs through the real agentguard-shield wrapper.
+
+17
+00:01:15,000 --> 00:01:21,000
+Unconfirmed writes are blocked, timeouts return unknown outcome with zero retries, and canary leaks are redacted.
+
+18
+00:01:21,000 --> 00:01:25,000
+Every call logs a sanitized receipt with only its SHA-256 argument hash.
+
+19
+00:01:25,000 --> 00:01:31,000
+Finally, the Hardening Pack generates scoped CORS headers, sandbox CSP, and a Chrome conformance workflow.
+
+20
+00:01:31,000 --> 00:01:37,000
+AgentGuard passes live cross-origin checks and upstream Stage 1 conformance on Ubuntu in scripted mode.
+
+21
+00:01:37,000 --> 00:01:42,000
+Try it live, fork it under Apache-2.0, and help make the Open Agentic Web safer.

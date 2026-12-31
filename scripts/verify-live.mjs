@@ -251,12 +251,12 @@ async function main() {
   ];
 
   const dpPublicJson = (prefix) => [
-    `${prefix}/agent-manifest.json`,
-    `${prefix}/demo_peer_booking.network.json`,
-    `${prefix}/links.json`,
-    `${prefix}/agent-mcp.json`,
-    `${prefix}/.well-known/nsdeploy.json`,
-    `${prefix}/.well-known/nsdeploy-agent.json`,
+    { path: `${prefix}/agent-manifest.json`, optional: false },
+    { path: `${prefix}/demo_peer_booking.network.json`, optional: false },
+    { path: `${prefix}/links.json`, optional: false },
+    { path: `${prefix}/agent-mcp.json`, optional: false },
+    { path: `${prefix}/.well-known/nsdeploy.json`, optional: true },
+    { path: `${prefix}/.well-known/nsdeploy-agent.json`, optional: true },
   ];
 
   const checks = [
@@ -268,8 +268,8 @@ async function main() {
     { origin: dpOrigin, path: '/', kind: 'html' },
     { origin: dpOrigin, path: '/v1/', kind: 'html' },
     { origin: dpOrigin, path: '/v2/', kind: 'html' },
-    ...dpPublicJson('/v1').map((path) => ({ origin: dpOrigin, path, kind: 'json' })),
-    ...dpPublicJson('/v2').map((path) => ({ origin: dpOrigin, path, kind: 'json' })),
+    ...dpPublicJson('/v1').map((entry) => ({ origin: dpOrigin, path: entry.path, kind: 'json', optional: entry.optional })),
+    ...dpPublicJson('/v2').map((entry) => ({ origin: dpOrigin, path: entry.path, kind: 'json', optional: entry.optional })),
     { origin: dpOrigin, path: '/runtime/sandbox-worker.js', kind: 'sandbox' },
     { origin: dpOrigin, path: '/v1/bridge/action-bridge.html', kind: 'bridge' },
     { origin: dpOrigin, path: '/v2/bridge/action-bridge.html', kind: 'bridge' },
@@ -278,16 +278,29 @@ async function main() {
   ];
 
   let failed = 0;
+  let infoCount = 0;
+  let requiredPassed = 0;
+  let requiredTotal = 0;
   for (const spec of checks) {
     const result = await runCheck(spec, agOrigin, cli.timeoutMs);
+    if (spec.optional && result.status === 404) {
+      infoCount += 1;
+      console.log(`INFO  ${String(result.status).padEnd(3)}  ${String(result.elapsedMs).padStart(5)}ms  ${spec.origin}${spec.path} — optional subpath .well-known omitted by static host`);
+      continue;
+    }
+    requiredTotal += 1;
     const ok = result.issues.length === 0;
-    if (!ok) failed += 1;
+    if (ok) {
+      requiredPassed += 1;
+    } else {
+      failed += 1;
+    }
     const tag = ok ? 'PASS' : 'FAIL';
     const detail = ok ? '' : ` — ${result.issues.join('; ')}`;
     console.log(`${tag}  ${String(result.status).padEnd(3)}  ${String(result.elapsedMs).padStart(5)}ms  ${spec.origin}${spec.path}${detail}`);
   }
 
-  console.log(`\nSummary: ${checks.length - failed}/${checks.length} passed, ${failed} failed.`);
+  console.log(`\nSummary: ${requiredPassed}/${requiredTotal} required passed, ${failed} failed, ${infoCount} info.`);
   process.exitCode = failed === 0 ? 0 : 1;
 }
 

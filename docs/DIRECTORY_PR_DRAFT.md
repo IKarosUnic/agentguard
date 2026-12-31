@@ -1,0 +1,25 @@
+# Directory PR Draft for `cognizant-ai-labs/agentic-web`
+
+> **Do NOT open automatically.** Review and submit manually if desired.
+> Note: Another submission already uses the display name `AgentGuard` in `docs/agentic_websites.md`, so the draft below uses **`AgentGuard Suite`** to avoid confusion.
+
+## Proposed Table Row (`docs/agentic_websites.md`)
+
+Exact upstream columns: `| URL | Name | Description | DevPost Team | Agent URL |`
+
+```markdown
+|https://agentguard-pink.vercel.app/|AgentGuard Suite|Open-source (Apache-2.0) security auditor, SHA-256 anti-drift pinner, Hardening Pack generator, and drop-in browser shield (`agentguard-shield`) for Open Agentic Websites (MVP Profile 0.3). Zero build step, zero runtime npm dependencies, zero-key 5-tab workbench (findings, inline-SVG taint graph, live v1->v2 cross-origin drift diff & >140-char preview, shield sandbox with sanitized receipts, hardening configs) + optional BYOK 2-agent assistant. Pairs with Portside Demo Peer (https://agentguard-demo-peer.netlify.app/). Callable by peers: its bridge shares one strictly public read action (`get_agentguard_capabilities`). Open source: https://github.com/IKarosUnic/agentguard|IKarosUnic|[Link](https://agentguard-pink.vercel.app/agentguard_network.network.json)|
+```
+
+## Short PR Description
+
+```markdown
+### Add AgentGuard Suite to `docs/agentic_websites.md`
+
+- **Live site:** https://agentguard-pink.vercel.app/
+- **Companion demo peer (v1 clean / v2 drifted):** https://agentguard-demo-peer.netlify.app/
+- **Source (Apache-2.0):** https://github.com/IKarosUnic/agentguard
+- **Conformance:** Passes `conformance/check_site.mjs` on `ubuntu-latest` with official Google Chrome `.deb` (`--scripted-only`; `P2` skipped as `INFO`): https://github.com/IKarosUnic/agentguard/actions/runs/52919958865
+- **Cross-origin:** Verified bidirectionally with `check_partner.mjs` between Vercel and Netlify.
+- **Bridge:** Shares one strictly public read-only action (`get_agentguard_capabilities`, `callerOrigins: ["*"]`).
+```

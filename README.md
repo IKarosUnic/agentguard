@@ -1,32 +1,98 @@
 # AgentGuard
 
-Open-source (Apache-2.0) security auditor, SHA-256 anti-drift pinner, and browser shield suite for the **Open Agentic Web Challenge (MVP Profile 0.3)**.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Live App](https://img.shields.io/badge/Live%20App-Vercel-000000.svg)](https://agentguard-pink.vercel.app)
+[![Demo Peer](https://img.shields.io/badge/Demo%20Peer-Netlify-00C7B7.svg)](https://agentguard-demo-peer.netlify.app)
+[![Ubuntu Conformance #2](https://img.shields.io/badge/Conformance%20%232-PASS%20(scripted--only)-15803d.svg)](https://github.com/IKarosUnic/agentguard/actions/runs/52919958865)
+
+Open-source (Apache-2.0) **security auditor, SHA-256 anti-drift pinner, and drop-in browser shield** for the **Open Agentic Web Challenge (MVP Profile 0.3)**.
 
 - **Repository:** [github.com/IKarosUnic/agentguard](https://github.com/IKarosUnic/agentguard)
+- **Live Workbench (Vercel):** [agentguard-pink.vercel.app](https://agentguard-pink.vercel.app)
+- **Live Demo Peer v1 / v2 (Netlify):** [agentguard-demo-peer.netlify.app](https://agentguard-demo-peer.netlify.app)
+- **Ubuntu Conformance Run #2:** [Actions Run #52919958865](https://github.com/IKarosUnic/agentguard/actions/runs/52919958865) *(`--scripted-only`; `P2` skipped as `INFO`)*
+
+## Why AgentGuard?
+
+Upstream `conformance/check_site.mjs` checks that an agentic site meets Stage 1 public file and page criteria. AgentGuard complements it by auditing and defending against the **security gaps Stage 1 and the patched reference runtime do not catch**:
+
+- **`write` actions running without a confirmation dialog** (patched runtime divergence from MVP Profile 0.3 §3.1).
+- **Consent card truncation at 140 characters** and stripped URL schemes (AgentGuard surfaces full `https://` origin + full untruncated payload).
+- **Over-permissive bridge writes** (`callerOrigins: ["*"]` on `write` / `irreversible` actions).
+- **Private context over-sharing** (`sly_data: "*"` or boolean `true`).
+- **Missing SRI digests** on `coded_tools.bundle` and third-party scripts sharing origin with visitor BYOK API keys (§4).
+- **Indirect prompt-injection blast radius** (agents reaching both untrusted peer/MCP input and mutating tools).
+- **Silent peer drift** (SHA-256 pinning + semantic diffing that escalates `irreversible → write` downgrades and widened bridge origins to `critical`).
+- **Unknown outcomes on timeout/throw** (mutating actions never auto-retry).
 
 ## Architecture
 
-AgentGuard is organized into three layers with **zero runtime npm dependencies** and a **pure static HTML/CSS/ESM frontend (zero build step)**:
+Zero runtime npm dependencies, pure ES modules (`"type": "module"`), Node.js `>= 22`, and a **zero-build static HTML/CSS/ESM frontend**:
 
-1. **`packages/agentguard-core`** — Browser-safe security auditor rules (`AG-ACT-*`, `AG-POL-*`, `AG-SUP-*`, `AG-KEY-*`, `AG-SEC-*`, `AG-PII-*`, `AG-GRF-*`, `AG-INJ-*`, `AG-S1-*`), canonical SHA-256 anti-drift pinning/diffing, Hardening Pack generator, and Node.js 22+ CLI (`agentguard audit|pin|diff|harden`).
-2. **`packages/agentguard-shield`** — Standalone, drop-in browser-safe wrapper for `registerActions(actions)` with schema validation, secret canary & PII scanning, bridge caller origin checks, `write` confirmation gate, timeout/`unknownOutcome` handling, observable execution receipts, and preflight peer verification.
-3. **`apps/agentguard` & `apps/demo-peer`** — Two independent static HTTPS sites (deployable directly as separate Vercel/Netlify Root Directories):
-   - **`apps/agentguard/`**: Security workbench (zero-key instant use across Findings, inline-SVG Agent Graph, Pin & Drift Diff with 140-char vs full preview, Shield Sandbox with live receipts, Hardening Pack) + 2-agent cooperating network (`guardian_front` + `policy_auditor`) + embedded BYOK assistant (OpenRouter, Gemini API, Otari, or any OpenAI-compatible CORS endpoint).
-   - **`apps/demo-peer/`**: Independent fictional partner site (**Portside Booking Peer**) serving `/v1/` (clean baseline) and `/v2/` (intentionally drifted & risky demo fixture) under the same network name `demo_peer_booking`.
+1. **`packages/agentguard-core`** — Browser-safe static auditor (`AG-ACT-*`, `AG-POL-*`, `AG-SUP-*`, `AG-KEY-*`, `AG-SEC-*`, `AG-PII-*`, `AG-GRF-*`, `AG-INJ-*`, `AG-S1-*`), canonical Web Crypto SHA-256 pinning/diffing, Hardening Pack generator, and Node.js 22+ CLI.
+2. **`packages/agentguard-shield`** — Standalone, drop-in browser-safe wrapper for `registerActions(actions)` with JSON Schema validation, secret canary & PII scanning, bridge caller origin checks, `write` confirmation gate, timeout/`unknownOutcome` semantics, observable execution receipts, and peer preflight verification.
+3. **`apps/agentguard` & `apps/demo-peer`** — Two independent static HTTPS origins:
+   - **`apps/agentguard/`**: 5-tab zero-key security workbench (Findings, inline-SVG Agent Graph, Pin & Drift Diff, Shield Sandbox + Receipts, Hardening Pack) + 2-agent network (`guardian_front` + `policy_auditor`) + optional BYOK assistant (OpenRouter, Gemini API, Otari, or any OpenAI-compatible CORS endpoint).
+   - **`apps/demo-peer/`**: Fictional **Portside Booking Peer** serving `/v1/` (clean baseline) and `/v2/` (intentionally drifted & risky demo fixture) under the same network name `demo_peer_booking`.
 
-## Upstream Runtime & Vendor Pinning
+## 2-Minute Quickstart
 
-- **Upstream repository:** `https://github.com/cognizant-ai-labs/agentic-web.git`
-- **Pinned commit:** `9211d76cf2d532b027127bc1aca3ef78b112964b`
-- **Commit date:** `2026-12-30T18:55:30-08:00`
-- **Runtime manifest:** [`scripts/runtime-manifest.json`](scripts/runtime-manifest.json)
-- **Vendor sync:** `npm run sync:vendor` copies `packages/agentguard-core/src/` and `packages/agentguard-shield/src/` byte-for-byte into `apps/agentguard/vendor/` so `apps/agentguard/` deploys standalone without bundler steps.
+### 1. Zero-Key Web App
+Open [https://agentguard-pink.vercel.app](https://agentguard-pink.vercel.app) — **no API key required**:
+- Click **Audit Self** to dogfood AgentGuard's live Vercel artifacts.
+- Click **Load Local Folder** (`webkitdirectory` or drag-and-drop) to audit any static site 100% locally with zero upload.
+- Click **Demo Peer: v1 Clean** → **Pin Snapshot** → **Demo Peer: v2 Drifted** to inspect live cross-origin drift detection (`irreversible → write`, bridge `write: "*"`, unified instruction diff, and the `>140`-character payload preview).
 
-Do **not** modify any file inside `apps/*/runtime/`.
+### 2. CLI (`audit`, `pin`, `diff`, `harden`)
+```bash
+node packages/agentguard-core/bin/agentguard.mjs audit apps/demo-peer/v1
+node packages/agentguard-core/bin/agentguard.mjs pin https://agentguard-demo-peer.netlify.app/v1/ --out v1.pin.json
+node packages/agentguard-core/bin/agentguard.mjs diff https://agentguard-demo-peer.netlify.app/v2/ --pins v1.pin.json
+node packages/agentguard-core/bin/agentguard.mjs harden apps/agentguard --out ./hardening-out --platform both
+```
+
+### 3. Drop-In Shield Wrapper (`site-actions.js`)
+Wrap upstream `registerActions(actions)` without editing `runtime/`:
+```js
+import { createAgentGuardShield } from "./vendor/agentguard-shield/index.mjs";
+
+const shield = createAgentGuardShield({
+  confirmAction: ({ action, fullPayload }) => window.confirm(`Allow ${action.name}?\n${fullPayload}`),
+  blockPii: true,
+  dedupeInFlight: true,
+});
+
+export function registerActions(actions) {
+  actions.register(shield.wrapAction(myActionDefinition));
+}
+```
+
+### 4. Ubuntu Conformance Workflow (Google Chrome `.deb`)
+Copy [`.github/workflows/conformance.yml`](.github/workflows/conformance.yml) into your repo to run upstream `conformance/check_site.mjs` on `ubuntu-latest` with official Google Chrome `.deb` (not Snap) and upload `conformance-report.json`.
+
+## Verification Results
+
+| Check | Target | Result |
+| --- | --- | --- |
+| **CI #2** (`ubuntu-latest`, Node 22) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 48/48 tests passed |
+| **Conformance #2** (`ubuntu-latest`, Chrome `.deb`) | `https://agentguard-pink.vercel.app/` (`--scripted-only`) | **PASS** (`P2` skipped as `INFO`) |
+| **`verify:live`** (cross-origin HTTPS) | Vercel + Netlify | **25/25 required PASS**, 0 failed, 4 subpath `.well-known` `INFO` |
+| **`check_partner.mjs`** (bidirectional HTTPS) | `agentguard ↔ demo-peer v1` & `→ v2` | **PASS** (`EXIT 0` all directions) |
+| **Live HTTPS `audit`** | `agentguard-pink.vercel.app` | **93/100 (Grade A)** — `critical: 0, high: 0` |
+| **Live HTTPS `audit`** | `demo-peer v1` vs `v2` | **93/100 (A)** vs **2/100 (F)** |
+| **Live HTTPS `diff v1 → v2`** | Netlify `v1` pin vs `v2` | **Drifted (`critical`)** — caught downgrade, bridge `*`, instruction diff |
+| **Marrow Point calibration** (read-only) | `guesthouse` / `harbor_tours` / `pizza` | **73/100 (C)** / **68/100 (D)** / **73/100 (C)** |
+
+## Known Limitations & Security Boundaries
+
+- **Does not replace `conformance/check_site.mjs` or a professional security audit.** AgentGuard performs deterministic static analysis, SHA-256 pinning, and action-wrapper enforcement.
+- **Does not patch the reference runtime's 140-character consent card.** AgentGuard's `preflightPeerCheck()` and UI expose `fullOriginWithScheme` and the full untruncated payload alongside the native preview.
+- **Same-origin JS threat boundary (§4).** Registered key canaries live in closure memory and are never persisted, logged, or returned; however, untrusted third-party scripts loaded on the same origin share the browser JS memory boundary.
+- **Open auditor CSP (`connect-src 'self' https:`).** `apps/agentguard` allows `connect-src 'self' https:` solely because it audits arbitrary public HTTPS URLs and supports open BYOK providers. Fixed-partner sites should use the tighter per-origin allowlist generated by the Hardening Pack.
+- **`P2` real-model check skipped in scripted CI run.** Conformance #2 ran with `--scripted-only` (`P2` = `INFO`); add `CONFORMANCE_OPENROUTER_API_KEY` or `CONFORMANCE_OTARI_API_KEY` as a repo secret to run a live model check.
+- **No backend, user accounts, or browser extension.** All pins and receipts stay in browser-local storage.
 
 ## Local Development (Two Distinct Hostnames)
-
-Run both sites simultaneously on distinct hostnames (`127.0.0.1` and `localhost`) using upstream `serve_site.mjs`:
 
 ```bash
 # Terminal 1 — AgentGuard
@@ -36,38 +102,14 @@ node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/agentgua
 node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/demo-peer --port 8081 --open-as localhost
 ```
 
-Open `http://127.0.0.1:8080/`. All five workbench tabs work immediately with **no API key**.
+## 2-Step Static Deployment
 
-## 2-Step Static Deployment (Vercel / Netlify)
-
-1. Deploy `apps/demo-peer` first as its own static project (Root Directory: `apps/demo-peer`, no build command). Copy its `https://<demo-peer-domain>` origin.
-2. Wire the live peer URL into `apps/agentguard` and rebuild its network artifacts in one command:
+1. Deploy `apps/demo-peer` first as a static project (Base/Publish directory: `apps/demo-peer`, no build command).
+2. Wire the live peer URL into `apps/agentguard`, rebuild, deploy `apps/agentguard` (Root Directory: `apps/agentguard`, no build command), and verify:
    ```bash
    node scripts/set-peer-url.mjs https://<demo-peer-domain> --build
-   ```
-   Then deploy `apps/agentguard` as a second static project (Root Directory: `apps/agentguard`, no build command).
-3. Verify both live HTTPS origins (CORS, sandbox CSP, bridge framing, live rewrites, checkpoint/secret checks):
-   ```bash
    npm run verify:live -- https://<agentguard-domain> https://<demo-peer-domain>
    ```
-
-> **Note on CSP (`connect-src https:`):** `apps/agentguard` allows `connect-src 'self' https:` solely because it is an open URL auditor and open BYOK workbench. Ordinary fixed-partner sites should use the tighter per-origin allowlist generated by the Hardening Pack.
-
-## Verification
-
-Requires Node.js `>= 22`:
-
-```bash
-npm run check          # verify:runtime + verify:vendor + all node --test suites
-npm run agentguard -- audit apps/agentguard
-```
-
-## Gate Status
-
-- **Gate 0** — Complete (monorepo, pinned upstream runtime, CI & conformance workflows).
-- **Gate 1** — Complete (`agentguard-core`, SHA-256 pinning/diff, Hardening Pack, CLI).
-- **Gate 2** — Complete (standalone `agentguard-shield` wrapper, preflight check, receipts).
-- **Gate 3** — Complete (`apps/agentguard` 5-tab workbench + 2-agent network, `apps/demo-peer` v1/v2, vendor sync & peer URL scripts).
 
 ## License
 
