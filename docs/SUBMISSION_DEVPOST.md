@@ -35,7 +35,7 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 4. **Reducing false positives on real sites:** Dogfooding on `apps/agentguard` and calibrating against all 3 official Marrow Point examples (`guesthouse_agentified`, `harbor_tours_agentified`, `marrow_point_pizza_agentified`) surfaced a Windows drive-path regex false positive on JSON `\n` escapes and duplicate `AG-POL-004` loopback warnings — both tuned away.
 
 ## Accomplishments That We're Proud Of
-- **Technological Implementation:** 75/75 automated tests passing (`verify:runtime` 39/39 + `verify:vendor` + unit/CLI/Ed25519/SARIF/MCP/compare/multi-hop/i18n/chaos-replay/regression/skill validator tests), **Conformance #3 PASS** on Ubuntu with official Google Chrome `.deb` (`45ecd62`, `--scripted-only`, `P2` skipped as `INFO`), bidirectional `check_partner.mjs` PASS across Vercel ↔ Netlify, `verify:live` **32/32 required PASS**, and live Ed25519 `v1` Valid / `v2` Tampered verification.
+- **Technological Implementation:** 77/77 automated tests passing (`verify:runtime` 39/39 + `verify:vendor` + unit/CLI/Ed25519/SARIF/MCP/compare/multi-hop/i18n/stress-worker/chaos-replay/regression/skill validator tests), **Conformance #4 PASS** on Ubuntu with official Google Chrome `.deb` (`b58dc6e`, `--scripted-only`, `P2` skipped as `INFO`), bidirectional `check_partner.mjs` PASS across Vercel ↔ Netlify, `verify:live` **32/32 required PASS**, and live Ed25519 `v1` Valid / `v2` Tampered verification.
 - **Design:** Calm, light security-workbench UI (`#f8fafc` alabaster canvas, `#ffffff` surfaces, hairline rules, deep teal-slate `#0f4c5c` primary, `tabular-nums`, underline tabs, light inline-SVG taint graph, and seamless embedded assistant theming) with instant zero-key utility across all 5 tabs.
 - **Potential Impact:** Every piece is immediately reusable — drop-in `agentguard-shield` (no bundler), browser-safe `agentguard-core`, Node 22+ CLI, Hardening Pack generator, and copy-paste GitHub Actions conformance workflow.
 - **Quality of the Idea:** Closes concrete MVP Profile 0.3 & patched-runtime security gaps honestly without overclaiming, while self-auditing to **93/100 (Grade A)**.
@@ -48,4 +48,4 @@ The Open Agentic Web lets static websites collaborate across origins directly in
 - **Live Workbench (Vercel):** https://agentguard-pink.vercel.app
 - **Live Demo Peer v1 / v2 (Netlify):** https://agentguard-demo-peer.netlify.app
 - **GitHub (Apache-2.0):** https://github.com/IKarosUnic/agentguard
-- **Ubuntu Conformance #3 (`45ecd62`, `--scripted-only`):** https://github.com/IKarosUnic/agentguard/actions/runs/53169240130
+- **Ubuntu Conformance #4 (`b58dc6e`, `--scripted-only`):** https://github.com/IKarosUnic/agentguard/actions/runs/53171994335
