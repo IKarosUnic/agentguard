@@ -156,7 +156,21 @@
             </select>
             <span id="findings-target" class="muted"></span>
           </div>
+          <div id="category-breakdown" class="cat-grid hidden" aria-label="Findings by category"></div>
           <div id="findings-list"><p class="muted">Click <strong>Audit Self</strong> or load a site/demo peer above to begin.</p></div>
+          <div id="http-headers-panel" class="sig-card hidden" style="margin-top:14px;">
+            <div class="sig-card-head">
+              <strong id="http-headers-title">Live HTTP Response Headers</strong>
+            </div>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table>
+                <thead>
+                  <tr><th id="th-hdr-artifact">Artifact</th><th>CSP</th><th>CORS</th><th>HSTS</th><th>XFO</th><th id="th-hdr-status">Status</th></tr>
+                </thead>
+                <tbody id="http-headers-body"></tbody>
+              </table>
+            </div>
+          </div>
           <div id="peer-chain-panel" class="sig-card hidden" style="margin-top:14px;">
             <div class="sig-card-head">
               <strong id="peer-chain-title">Supply-Chain / Linked Peers (2-Hop)</strong>
@@ -221,6 +235,19 @@
           <h3 id="drift-heading">Semantic Drift &amp; Unified Instruction Diff</h3>
           <div id="drift-details" class="node-detail muted">Pin a baseline (for example <strong>Demo Peer: v1 Clean</strong>), then load <strong>Demo Peer: v2 Drifted</strong> to see live drift.</div>
           <pre id="instruction-diff" class="code-block hidden"></pre>
+
+          <div id="live-compare-card" class="sig-card" style="margin-top:18px;">
+            <div class="sig-card-head">
+              <strong id="cmp-title">Live URL vs URL Comparison (/api/compare)</strong>
+              <button id="btn-cmp-preset" type="button" class="btn btn-sm">Load v1 vs v2</button>
+            </div>
+            <div class="compare-grid">
+              <input id="cmp-baseline" type="url" placeholder="https://agentguard-demo-peer.netlify.app/v1/" aria-label="Baseline URL" />
+              <input id="cmp-candidate" type="url" placeholder="https://agentguard-demo-peer.netlify.app/v2/" aria-label="Candidate URL" />
+              <button id="btn-cmp-run" type="button" class="btn btn-primary btn-sm">Compare Live</button>
+            </div>
+            <div id="cmp-result" class="hidden" style="margin-top:12px;"></div>
+          </div>
         </section>
 
         <section id="tab-sandbox" class="panel hidden" role="tabpanel">
@@ -236,6 +263,40 @@
             <div class="score-tile score-shielded"><div id="score-shielded-label" class="kpi-label">AgentGuard Shielded</div><div id="score-shielded" class="kpi-value">-- / 8</div></div>
           </div>
           <div id="chaos-list" class="chaos-list"></div>
+
+          <div id="stress-card" class="sig-card" style="margin-top:18px;">
+            <div class="chaos-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:6px;">
+              <div>
+                <h3 id="stress-title" style="margin:0;">Defensive Stress &amp; Fuzz Suite (Local Web Worker)</h3>
+                <p id="stress-desc" class="muted" style="margin:4px 0 0;">Stress-tests AgentGuard Shield &amp; Core locally in memory (0 external traffic, 0 Vercel cost).</p>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <select id="stress-level" aria-label="Stress iterations">
+                  <option value="250">250 iter</option>
+                  <option value="1000">1,000 iter</option>
+                  <option value="5000">5,000 iter</option>
+                </select>
+                <button id="btn-stress-run" type="button" class="btn btn-primary btn-sm">Run Stress Suite</button>
+                <button id="btn-stress-export" type="button" class="btn btn-sm" disabled>Export JSON</button>
+              </div>
+            </div>
+            <div id="stress-progress" class="progress-track hidden"><div id="stress-progress-bar" class="progress-fill"></div></div>
+            <p id="stress-status" class="muted" style="margin:6px 0;"></p>
+            <div id="stress-telemetry" class="stress-telemetry hidden">
+              <div class="score-tile"><div id="st-lbl-ops" class="kpi-label">Ops / sec</div><div id="st-val-ops" class="kpi-value">--</div></div>
+              <div class="score-tile"><div id="st-lbl-lat" class="kpi-label">p50 / p95 ms</div><div id="st-val-lat" class="kpi-value" style="font-size:1.1rem;">--</div></div>
+              <div class="score-tile score-shielded"><div id="st-lbl-blocked" class="kpi-label">Blocked</div><div id="st-val-blocked" class="kpi-value">0</div></div>
+              <div class="score-tile score-unshielded"><div id="st-lbl-escapes" class="kpi-label">Escapes</div><div id="st-val-escapes" class="kpi-value">0</div></div>
+            </div>
+            <div id="stress-table-wrap" class="table-wrap hidden" style="margin-top:10px;">
+              <table>
+                <thead>
+                  <tr><th id="th-st-cat">Category</th><th id="th-st-runs">Runs</th><th id="th-st-blocked">Blocked</th><th id="th-st-escapes">Escapes</th><th>p95 ms</th><th id="th-st-status">Status</th></tr>
+                </thead>
+                <tbody id="stress-body"></tbody>
+              </table>
+            </div>
+          </div>
 
           <h3 id="sandbox-individual-title" style="margin:18px 0 6px;">Individual Live Shield Scenarios</h3>
           <p id="sandbox-individual-desc" class="muted">Runs live scenarios through the real vendor/agentguard-shield wrapper. Synthetic canaries are generated dynamically in memory — never hardcoded.</p>
@@ -265,6 +326,7 @@
         </section>
 
         <section id="tab-hardening" class="panel hidden" role="tabpanel">
+          <div id="pack-projected-score" class="notice-banner hidden" role="status"></div>
           <div class="pack-tabs" id="pack-tabs"></div>
           <div class="filter-row">
             <button id="btn-pack-copy" type="button" class="btn btn-primary btn-sm">Copy Active File</button>
@@ -292,6 +354,15 @@
               <code>GET|POST /api/mcp</code>
               <code>GET /.well-known/agent-card.json</code>
             </div>
+            <div class="compare-grid" style="margin-top:10px;">
+              <select id="mcp-test-action" aria-label="MCP test tool">
+                <option value="tools_list">tools/list</option>
+                <option value="sig_v1">verify_site_signature (v1 Clean)</option>
+                <option value="sig_v2">verify_site_signature (v2 Tampered)</option>
+              </select>
+              <button id="btn-mcp-test" type="button" class="btn btn-accent btn-sm">Test /api/mcp Live</button>
+            </div>
+            <pre id="mcp-test-output" class="code-block hidden" style="margin-top:8px;max-height:220px;"></pre>
           </div>
           <pre id="pack-content" class="code-block">Load or audit a site to generate its Hardening Pack.</pre>
         </section>

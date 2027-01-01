@@ -4,7 +4,8 @@ import { renderAgentGraph } from "./graph-view.js";
 import { LANG_STORAGE_KEY, STRINGS, buildSimpleVerdict, resolveInitialLanguage } from "./i18n.js";
 import { App, OVERSIZED_DEMO_PAYLOAD } from "./site-actions.js";
 import { AssistantMount } from "./site.js";
-import { DEMO_PEER_ORIGIN } from "./config.js";
+import { DEMO_PEER_ORIGIN, DEMO_PEER_V1_BASE, DEMO_PEER_V2_BASE } from "./config.js";
+import { runDefensiveStressSuite } from "./stress-engine.js";
 
 const TEXT_EXTS = [".json", ".js", ".mjs", ".html", ".hocon", ".css", ".toml", ".txt", ".md"];
 const VIEW_MODE_KEY = "agentguard.viewMode.v1";
@@ -14,6 +15,7 @@ const MCP_SNIPPET = `curl -sS -X POST ${SHARE_ORIGIN}/api/mcp -H "Content-Type: 
 let activePackIndex = 0;
 let viewMode = "simple";
 let currentLang = "en";
+let lastStressReport = null;
 
 try {
   const savedMode = globalThis.localStorage?.getItem(VIEW_MODE_KEY);
@@ -106,7 +108,64 @@ function renderFindings(state) {
     document.createTextNode((state.audit.summary.coverageNotes || []).join(" "))
   );
 
+  renderCategoryBreakdown(state);
+  renderHttpHeadersPanel(state);
   renderPeerChainPanel(state);
+}
+
+function renderCategoryBreakdown(state) {
+  const wrap = document.querySelector("#category-breakdown");
+  if (!wrap) return;
+  const findings = Array.isArray(state.audit?.findings) ? state.audit.findings : [];
+  if (findings.length === 0) {
+    wrap.classList.add("hidden");
+    wrap.replaceChildren();
+    return;
+  }
+  const counts = new Map();
+  for (const f of findings) {
+    const cat = String(f.category || "other");
+    counts.set(cat, (counts.get(cat) || 0) + 1);
+  }
+  wrap.classList.remove("hidden");
+  wrap.replaceChildren(
+    ...[...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, n]) => el("span", { className: "cat-chip", textContent: `${cat}: ${n}` }))
+  );
+}
+
+function renderHttpHeadersPanel(state) {
+  const t = STRINGS[currentLang];
+  const panel = document.querySelector("#http-headers-panel");
+  const body = document.querySelector("#http-headers-body");
+  if (!panel || !body) return;
+  const map = state.httpHeaders && typeof state.httpHeaders === "object" ? state.httpHeaders : {};
+  const entries = Object.entries(map).filter(([, h]) => h && typeof h === "object" && Object.keys(h).length > 0);
+  if (entries.length === 0) {
+    panel.classList.add("hidden");
+    body.replaceChildren();
+    return;
+  }
+  panel.classList.remove("hidden");
+  body.replaceChildren(
+    ...entries.map(([file, hdrs]) => {
+      const hasCsp = Boolean(hdrs["content-security-policy"]);
+      const hasCors = Boolean(hdrs["access-control-allow-origin"]);
+      const hasHsts = Boolean(hdrs["strict-transport-security"]);
+      const hasXfo = Boolean(hdrs["x-frame-options"]);
+      const cell = (ok) => el("td", { textContent: ok ? t.hdrOk : t.hdrMissing });
+      const statusOk = file === "agent-manifest.json" ? hasCors : (hasCsp || hasCors || hasHsts);
+      return el("tr", {}, [
+        el("td", { textContent: file }),
+        cell(hasCsp),
+        cell(hasCors),
+        cell(hasHsts),
+        cell(hasXfo),
+        el("td", {}, [el("span", { className: `pill ${statusOk ? "pill-pass" : "pill-medium"}`, textContent: statusOk ? t.hdrOk : t.hdrMissing })]),
+      ]);
+    })
+  );
 }
 
 function renderPeerChainPanel(state) {
@@ -345,6 +404,26 @@ function renderHardeningTab(state) {
     const enc = encodeURIComponent(targetUrl);
     badgeEl.textContent = `[![AgentGuard Security Score](${SHARE_ORIGIN}/api/badge?url=${enc})](${SHARE_ORIGIN}/?url=${enc})`;
   }
+
+  const projEl = document.querySelector("#pack-projected-score");
+  if (projEl && state.audit) {
+    const curScore = Number(state.audit.summary?.score ?? 0);
+    const findings = Array.isArray(state.audit.findings) ? state.audit.findings : [];
+    let gain = 0;
+    if (findings.some((f) => f.id === "AG-KEY-002")) gain += 5;
+    if (findings.some((f) => f.id === "AG-SUP-002" && f.severity === "medium")) gain += 5;
+    if (findings.some((f) => f.id === "AG-ACT-001")) gain += 12;
+    const projected = Math.min(100, curScore + gain);
+    if (gain > 0) {
+      projEl.textContent = STRINGS[currentLang].projectedScoreTpl
+        .replace("{from}", String(curScore))
+        .replace("{to}", String(projected))
+        .replace("{gain}", String(gain));
+      projEl.classList.remove("hidden");
+    } else {
+      projEl.classList.add("hidden");
+    }
+  }
 }
 
 function getShareTargetUrl(state) {
@@ -513,6 +592,28 @@ function applyLanguage() {
   setText("#footer-summary", t.footerSummary);
   setText("#footer-repo", t.footerRepo);
 
+  // Sprint v4
+  setText("#http-headers-title", t.httpHeadersTitle);
+  setText("#th-hdr-artifact", t.thHdrArtifact);
+  setText("#th-hdr-status", t.thHdrStatus);
+  setText("#cmp-title", t.cmpTitle);
+  setText("#btn-cmp-preset", t.cmpPresetBtn);
+  setText("#btn-cmp-run", t.cmpRunBtn);
+  setText("#stress-title", t.stressTitle);
+  setText("#stress-desc", t.stressDesc);
+  setText("#btn-stress-run", t.stressRunBtn);
+  setText("#btn-stress-export", t.stressExportBtn);
+  setText("#st-lbl-ops", t.stLblOps);
+  setText("#st-lbl-lat", t.stLblLat);
+  setText("#st-lbl-blocked", t.stLblBlocked);
+  setText("#st-lbl-escapes", t.stLblEscapes);
+  setText("#th-st-cat", t.thStCat);
+  setText("#th-st-runs", t.thStRuns);
+  setText("#th-st-blocked", t.thStBlocked);
+  setText("#th-st-escapes", t.thStEscapes);
+  setText("#th-st-status", t.thStStatus);
+  setText("#btn-mcp-test", t.mcpTestBtn);
+
   document.querySelector("#btn-lang-en")?.setAttribute("aria-pressed", String(currentLang === "en"));
   document.querySelector("#btn-lang-es")?.setAttribute("aria-pressed", String(currentLang === "es"));
 
@@ -598,9 +699,24 @@ function renderAll(state) {
         const detail = document.querySelector("#node-detail");
         detail.classList.remove("hidden");
         const t = STRINGS[currentLang];
-        detail.textContent = `${node.id} · ${node.kind}${node.effect ? ` (${node.effect})` : ""}${node.file ? ` · ${t.locationPrefix} ${node.file}` : ""}`;
+        const edges = Array.isArray(state.audit.graph?.edges) ? state.audit.graph.edges : [];
+        const inCount = edges.filter((e) => e.to === node.id).length;
+        const outCount = edges.filter((e) => e.from === node.id).length;
+        const matchingIds = (state.audit.findings || [])
+          .filter((f) => String(f.location || "").includes(node.id))
+          .map((f) => f.id);
+        const parts = [
+          `${node.id} · ${node.kind}${node.effect ? ` (${node.effect})` : ""}`,
+          t.nodeEdgesTpl.replace("{in}", String(inCount)).replace("{out}", String(outCount)),
+        ];
+        if (node.file) parts.push(`${t.locationPrefix} ${node.file}`);
+        if (matchingIds.length > 0) {
+          parts.push(t.nodeFindingsTpl.replace("{list}", [...new Set(matchingIds)].join(", ")));
+        }
+        detail.textContent = parts.join(" · ");
       },
-      currentLang
+      currentLang,
+      state.peerChain
     );
   }
   renderPinTab(state);
@@ -690,6 +806,153 @@ async function auditPublicUrl(raw) {
       fetchNotice: `Could not fetch ${raw} directly (${err?.message || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
     });
     return null;
+  }
+}
+
+async function runLiveCompare() {
+  const t = STRINGS[currentLang];
+  const baseUrl = document.querySelector("#cmp-baseline")?.value.trim();
+  const candUrl = document.querySelector("#cmp-candidate")?.value.trim();
+  const out = document.querySelector("#cmp-result");
+  if (!out || !baseUrl || !candUrl) return;
+  out.classList.remove("hidden");
+  out.replaceChildren(el("p", { className: "muted", textContent: t.cmpRunning }));
+  try {
+    const res = await fetch(
+      `/api/compare?baseline=${encodeURIComponent(baseUrl)}&candidate=${encodeURIComponent(candUrl)}`,
+      { method: "GET", credentials: "omit" }
+    );
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      out.replaceChildren(el("p", { className: "muted", textContent: `${t.cmpFailed} ${data?.error || res.status}` }));
+      return;
+    }
+    const sev = data.highestSeverity || "none";
+    const pillCls = sev === "critical" ? "pill-critical" : sev === "high" ? "pill-high" : sev === "medium" ? "pill-medium" : "pill-pass";
+    const rows = [
+      el("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;" }, [
+        el("span", { className: `pill ${pillCls}`, textContent: `${data.status} (${sev})` }),
+        el("strong", { textContent: `${data.baseline?.score ?? "--"} (${data.baseline?.grade ?? "--"}) → ${data.candidate?.score ?? "--"} (${data.candidate?.grade ?? "--"})` }),
+      ]),
+      el("div", { className: "muted", textContent: data.signatureComparison?.summary || "" }),
+    ];
+    for (const c of data.diff?.actionEffectChanges || []) {
+      rows.push(el("div", { textContent: `[${String(c.severity).toUpperCase()}] ${c.action}: ${c.from} → ${c.to}` }));
+    }
+    for (const b of data.diff?.bridgeChanges || []) {
+      rows.push(el("div", { textContent: `[${String(b.severity).toUpperCase()}] bridge ${b.action}: ${b.reason}` }));
+    }
+    out.replaceChildren(...rows);
+  } catch (err) {
+    out.replaceChildren(el("p", { className: "muted", textContent: `${t.cmpFailed} ${err?.message || "network error"}` }));
+  }
+}
+
+function renderStressReport(report) {
+  const t = STRINGS[currentLang];
+  lastStressReport = report;
+  const exportBtn = document.querySelector("#btn-stress-export");
+  if (exportBtn) exportBtn.disabled = false;
+  document.querySelector("#stress-telemetry")?.classList.remove("hidden");
+  document.querySelector("#stress-table-wrap")?.classList.remove("hidden");
+  document.querySelector("#st-val-ops").textContent = report.opsPerSec.toLocaleString();
+  document.querySelector("#st-val-lat").textContent = `${report.p50Ms} / ${report.p95Ms}`;
+  document.querySelector("#st-val-blocked").textContent = String(report.blockedCount);
+  document.querySelector("#st-val-escapes").textContent = String(report.escapedCount);
+  document.querySelector("#stress-status").textContent = t.stressDone
+    .replace("{ms}", String(report.durationMs))
+    .replace("{blocked}", String(report.blockedCount))
+    .replace("{total}", String(report.totalAttacks))
+    .replace("{escapes}", String(report.escapedCount));
+  const tbody = document.querySelector("#stress-body");
+  tbody.replaceChildren(
+    ...report.categories.map((c) =>
+      el("tr", {}, [
+        el("td", { textContent: c.id }),
+        el("td", { textContent: String(c.runs) }),
+        el("td", { textContent: String(c.blocked) }),
+        el("td", { textContent: String(c.escaped) }),
+        el("td", { textContent: String(c.p95Ms) }),
+        el("td", {}, [el("span", { className: `pill ${c.status === "pass" ? "pill-pass" : "pill-critical"}`, textContent: c.status.toUpperCase() })]),
+      ])
+    )
+  );
+}
+
+async function runStressSuiteUi() {
+  const t = STRINGS[currentLang];
+  const iterations = Number(document.querySelector("#stress-level")?.value || 250);
+  const btn = document.querySelector("#btn-stress-run");
+  const track = document.querySelector("#stress-progress");
+  const bar = document.querySelector("#stress-progress-bar");
+  const statusEl = document.querySelector("#stress-status");
+  if (btn) btn.disabled = true;
+  track?.classList.remove("hidden");
+  if (bar) bar.style.width = "5%";
+  if (statusEl) statusEl.textContent = t.stressRunning;
+
+  const setProgress = ({ pct, category }) => {
+    if (bar) bar.style.width = `${pct}%`;
+    if (statusEl) statusEl.textContent = `${t.stressRunning} ${pct}% (${category})`;
+  };
+
+  try {
+    if (typeof Worker !== "undefined") {
+      const report = await new Promise((resolve, reject) => {
+        const worker = new Worker("./stress-worker.js", { type: "module" });
+        worker.addEventListener("message", (ev) => {
+          const msg = ev.data;
+          if (msg?.type === "progress") setProgress(msg);
+          else if (msg?.type === "done") { worker.terminate(); resolve(msg.report); }
+          else if (msg?.type === "error") { worker.terminate(); reject(new Error(msg.error)); }
+        });
+        worker.addEventListener("error", (err) => {
+          worker.terminate();
+          reject(err?.error || new Error(err?.message || "Worker error"));
+        });
+        worker.postMessage({ iterations });
+      });
+      renderStressReport(report);
+    } else {
+      const report = await runDefensiveStressSuite({ iterations, onProgress: setProgress });
+      renderStressReport(report);
+    }
+  } catch {
+    const report = await runDefensiveStressSuite({ iterations, onProgress: setProgress });
+    renderStressReport(report);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runLiveMcpTest() {
+  const t = STRINGS[currentLang];
+  const sel = document.querySelector("#mcp-test-action")?.value || "tools_list";
+  const out = document.querySelector("#mcp-test-output");
+  if (!out) return;
+  out.classList.remove("hidden");
+  out.textContent = t.mcpTesting;
+
+  let rpc;
+  if (sel === "sig_v1") {
+    rpc = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "verify_site_signature", arguments: { url: DEMO_PEER_V1_BASE } } };
+  } else if (sel === "sig_v2") {
+    rpc = { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "verify_site_signature", arguments: { url: DEMO_PEER_V2_BASE } } };
+  } else {
+    rpc = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+  }
+
+  try {
+    const res = await fetch("/api/mcp", {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(rpc),
+    });
+    const data = await res.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (err) {
+    out.textContent = JSON.stringify({ ok: false, error: err?.message || "Failed to reach /api/mcp" }, null, 2);
   }
 }
 
@@ -854,6 +1117,18 @@ function wireUi() {
 
   // Chaos replay button
   document.querySelector("#btn-chaos-replay").addEventListener("click", () => App.page.runChaosReplay());
+
+  // Sprint v4: live compare, Web Worker stress suite, and live MCP tester
+  document.querySelector("#btn-cmp-preset")?.addEventListener("click", () => {
+    document.querySelector("#cmp-baseline").value = DEMO_PEER_V1_BASE;
+    document.querySelector("#cmp-candidate").value = DEMO_PEER_V2_BASE;
+  });
+  document.querySelector("#btn-cmp-run")?.addEventListener("click", () => runLiveCompare());
+  document.querySelector("#btn-stress-run")?.addEventListener("click", () => runStressSuiteUi());
+  document.querySelector("#btn-stress-export")?.addEventListener("click", () => {
+    if (lastStressReport) downloadText("agentguard-stress-report.json", JSON.stringify(lastStressReport, null, 2));
+  });
+  document.querySelector("#btn-mcp-test")?.addEventListener("click", () => runLiveMcpTest());
 
   // Sandbox buttons
   for (const btn of document.querySelectorAll("[data-scenario]")) {

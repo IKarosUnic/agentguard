@@ -61,6 +61,7 @@ class AgentGuardPage {
     this.currentDiff = null;
     this.currentSignature = null;
     this.currentPack = null;
+    this.currentHttpHeaders = {};
     this.peerChain = [];
     this.transitiveRisk = false;
     this.transitiveRiskReason = null;
@@ -166,6 +167,7 @@ class AgentGuardPage {
       signature: this.currentSignature,
       trustedKeys: [...this.trustedKeys],
       pack: this.currentPack,
+      httpHeaders: { ...this.currentHttpHeaders },
       peerChain: [...this.peerChain],
       transitiveRisk: this.transitiveRisk,
       transitiveRiskReason: this.transitiveRiskReason,
@@ -291,6 +293,7 @@ class AgentGuardPage {
       this.currentDiff = diff;
       this.currentSignature = signature;
       this.currentPack = pack;
+      this.currentHttpHeaders = httpHeaders && typeof httpHeaders === "object" ? httpHeaders : {};
       this.peerChain = Array.isArray(peerChain) ? peerChain : [];
       this.transitiveRisk = Boolean(transitiveRisk);
       this.transitiveRiskReason = transitiveRiskReason || null;

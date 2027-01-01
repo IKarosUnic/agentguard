@@ -9,6 +9,7 @@ const GRAPH_LABELS = {
     ariaLabel: "Agent delegation, tool, and prompt-injection taint graph",
     empty: "No agent graph nodes found in the loaded bundle.",
     cols: ["Front Agent", "Specialists", "External (Untrusted)", "Actions / Tools"],
+    peerCol: "Linked Peers (2-Hop)",
     legend: [
       { color: "#0f4c5c", label: "Front Agent" },
       { color: "#334155", label: "Specialist" },
@@ -23,6 +24,7 @@ const GRAPH_LABELS = {
     ariaLabel: "Grafo de delegación de agentes, herramientas y propagación de prompt-injection",
     empty: "No se encontraron nodos de agentes en el paquete cargado.",
     cols: ["Agente Principal", "Especialistas", "Externo (No confiable)", "Acciones / Herramientas"],
+    peerCol: "Socios Enlazados (2 Saltos)",
     legend: [
       { color: "#0f4c5c", label: "Agente Principal" },
       { color: "#334155", label: "Especialista" },
@@ -72,7 +74,7 @@ function shortNodeName(raw) {
   return `${s.slice(0, 21)}…`;
 }
 
-export function renderAgentGraph(container, graph, findings = [], onSelectNode = null, lang = "en") {
+export function renderAgentGraph(container, graph, findings = [], onSelectNode = null, lang = "en", peerChain = []) {
   container.replaceChildren();
   const L = lang === "es" ? "es" : "en";
   const copy = GRAPH_LABELS[L];
@@ -101,6 +103,23 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
     cols[columnFor(n)].push(n);
   }
 
+  const safePeers = Array.isArray(peerChain) ? peerChain : [];
+  const hasPeerCol = safePeers.length > 0;
+  if (hasPeerCol) {
+    cols.push(
+      safePeers.map((p) => ({
+        id: p.origin || p.networkUrl || "peer",
+        kind: "peer_chain",
+        effect: p.verdict || "caution",
+        score: p.score,
+        grade: p.grade,
+        ed25519Status: p.ed25519Status,
+        redirectedCrossOrigin: Boolean(p.redirectedCrossOrigin),
+        networkUrl: p.networkUrl,
+      }))
+    );
+  }
+
   // Sort actions by effect severity (irreversible -> write -> read), then alphabetically
   const effectOrder = { irreversible: 0, write: 1, read: 2 };
   cols[3].sort((a, b) => {
@@ -110,12 +129,12 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
     return String(a.id).localeCompare(String(b.id));
   });
 
-  const width = 980;
+  const width = hasPeerCol ? 1180 : 980;
   const nodeW = 166;
   const nodeH = 44;
   const halfW = nodeW / 2;
   const halfH = nodeH / 2;
-  const colX = [110, 345, 595, 860];
+  const colX = hasPeerCol ? [110, 330, 560, 810, 1065] : [110, 345, 595, 860];
   const headerY = 44;
   const rowStep = 64;
   const bottomPad = 28;
@@ -183,13 +202,31 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
       "font-size": 11.5,
       "font-weight": 700,
     });
-    header.textContent = `${copy.cols[idx]} (${list.length})`;
+    header.textContent = `${idx === 4 ? copy.peerCol : copy.cols[idx]} (${list.length})`;
     svg.append(header);
   });
 
+  // Add edges from external peer_url nodes to 2-hop audited peerChain nodes
+  const allRenderEdges = [...edges];
+  if (hasPeerCol) {
+    for (const p of safePeers) {
+      const peerId = p.origin || p.networkUrl;
+      if (!peerId || !nodePos.has(peerId)) continue;
+      for (const extNode of cols[2]) {
+        if (String(extNode.id).startsWith(p.origin || "__none__")) {
+          allRenderEdges.push({
+            from: extNode.id,
+            to: peerId,
+            kind: p.verdict === "block" || p.redirectedCrossOrigin ? "calls_peer" : "peer_chain_hop",
+          });
+        }
+      }
+    }
+  }
+
   // Edges (smooth cubic Bézier paths; edges skipping columns arch gently to stay readable)
   const edgesGroup = svgEl("g", { fill: "none" });
-  for (const edge of edges) {
+  for (const edge of allRenderEdges) {
     const a = nodePos.get(edge.from);
     const b = nodePos.get(edge.to);
     if (!a || !b) continue;
@@ -225,10 +262,14 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
 
   // Nodes
   let selectedRect = null;
-  for (const node of nodes) {
+  const renderNodes = hasPeerCol ? [...nodes, ...cols[4]] : nodes;
+  for (const node of renderNodes) {
     const pos = nodePos.get(node.id);
     if (!pos) continue;
     const isTainted = taintedAgents.has(node.id);
+    const fill = node.kind === "peer_chain"
+      ? (node.effect === "block" ? "#991b1b" : node.effect === "caution" ? "#b45309" : "#166534")
+      : nodeColor(node);
     const g = svgEl("g", {
       transform: `translate(${pos.x - halfW}, ${pos.y - halfH})`,
       class: "ag-graph-node",
@@ -245,7 +286,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
       width: nodeW,
       height: nodeH,
       rx: 8,
-      fill: nodeColor(node),
+      fill,
       stroke: isTainted ? "#f59e0b" : "#cbd5e1",
       "stroke-width": isTainted ? 2.5 : 1,
     });
@@ -268,7 +309,14 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
       fill: "#e2e8f0",
       "font-size": 9.5,
     });
-    sub.textContent = node.effect ? `${node.kind} · ${node.effect}` : node.kind;
+    sub.textContent =
+      node.kind === "peer_chain"
+        ? (node.redirectedCrossOrigin
+            ? "302 BLOCKED"
+            : `${node.score ?? "--"}${node.grade ? ` (${node.grade})` : ""} · ${node.ed25519Status || "unsigned"}`)
+        : node.effect
+          ? `${node.kind} · ${node.effect}`
+          : node.kind;
     g.append(txt, sub);
 
     const activate = () => {
