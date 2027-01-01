@@ -19,7 +19,7 @@ Exact upstream columns: `| URL | Name | Description | DevPost Team | Agent URL |
 - **Live site:** https://agentguard-pink.vercel.app/
 - **Companion demo peer (v1 clean / v2 drifted):** https://agentguard-demo-peer.netlify.app/
 - **Source (Apache-2.0):** https://github.com/IKarosUnic/agentguard
-- **Conformance:** Passes `conformance/check_site.mjs` on `ubuntu-latest` with official Google Chrome `.deb` (`--scripted-only`; `P2` skipped as `INFO`): https://github.com/IKarosUnic/agentguard/actions/runs/52919958865
+- **Conformance:** Passes `conformance/check_site.mjs` on `ubuntu-latest` with official Google Chrome `.deb` (`45ecd62`, `--scripted-only`; `P2` skipped as `INFO`): https://github.com/IKarosUnic/agentguard/actions/runs/53169240130
 - **Cross-origin:** Verified bidirectionally with `check_partner.mjs` between Vercel and Netlify.
 - **Bridge:** Shares one strictly public read-only action (`get_agentguard_capabilities`, `callerOrigins: ["*"]`).
 ```
