@@ -15,12 +15,12 @@
   > That creates real risks: silent writes, truncated consent cards, and partner drift.
   > Meet AgentGuard: an open-source auditor, signer, pinner, and browser shield."
 
-### 0:15–0:32 — Zero-Key Self-Audit & Agent Graph
-- **Visual:** Click **Audit Self** → show Score **`93 (A)`**, then open **Agent Graph** and click `guardian_front`.
+### 0:15–0:32 — Zero-Key Self-Audit, 2-Hop Peer Chain & Agent Graph
+- **Visual:** Click **Audit Self** → show Simple View verdict (`en` default), toggle **Technical** (`91 (A)`), then show **Linked Peers (2-Hop)** and **Agent Graph** with `guardian_front` selected.
 - **Narration:**
   > "It runs with zero build step, zero runtime dependencies, and zero API key needed.
-  > Right now, AgentGuard scores 93 out of 100, Grade A, with zero critical findings.
-  > The inline SVG Agent Graph highlights prompt-injection blast radius with dashed amber lines."
+  > Right now, AgentGuard scores 91 out of 100, Grade A, with zero critical findings.
+  > It checks linked partners two hops deep, and the inline SVG Agent Graph highlights prompt-injection blast radius."
 
 ### 0:32–0:58 — Live Ed25519 Signature & `v1 → v2` Drift Diff
 - **Visual:**
@@ -41,11 +41,11 @@
   > AgentGuard Shield passes eight out of eight: blocking silent writes, canary leaks, wildcard bridge calls, duplicate writes, timeouts without retries, and tampered manifests.
   > Every call writes a sanitized receipt with only its SHA-256 argument hash."
 
-### 1:24–1:48 — Hardening Pack, SARIF, Action & Close
-- **Visual:** Open **Hardening Pack** → click `agentguard-security.test.mjs`, point at **Export SARIF v2.1.0** and `uses: IKarosUnic/agentguard@main`, then flash green **Conformance #2** on GitHub Actions.
+### 1:24–1:48 — Hardening Pack (7 Files), MCP Server, Action & Close
+- **Visual:** Open **Hardening Pack** → click `agentguard-drift-watch.yml`, point at **Copy Badge**, **Developer Endpoints** (`/api/mcp`, `/api/compare`, `agent-card.json`), and `uses: IKarosUnic/agentguard@main`.
 - **Narration:**
-  > "The Hardening Pack generates six ready-to-drop files, including scoped CORS, CSP, and a standalone regression test suite.
-  > You can export SARIF 2.1.0 or drop our reusable GitHub Action right into CI.
+  > "The Hardening Pack generates seven ready-to-drop files, including a daily drift-watch workflow that opens GitHub issues automatically.
+  > You also get a stateless read-only MCP server, a live compare API, clickable badges, and shareable report links.
   > AgentGuard passes live cross-origin checks and upstream Stage 1 conformance in scripted mode.
   > Try it live under Apache-2.0 and help secure the Open Agentic Web."
 

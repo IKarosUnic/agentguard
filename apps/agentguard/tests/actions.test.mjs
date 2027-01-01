@@ -33,11 +33,12 @@ test('apps/agentguard registers all 7 shielded actions and executes core flows',
   assert.equal(verify.status, 'drifted');
   assert.equal(verify.highestSeverity, 'critical');
 
-  // Hardening pack (now 6 files including agentguard-security.test.mjs)
+  // Hardening pack (now 7 files including agentguard-drift-watch.yml)
   const pack = await actions.get('build_hardening_pack').execute({ platform: 'both' });
   assert.equal(pack.ok, true);
-  assert.equal(pack.fileCount, 6);
+  assert.equal(pack.fileCount, 7);
   assert.ok(pack.files.some((f) => f.path === 'agentguard-security.test.mjs'));
+  assert.ok(pack.files.some((f) => f.path === '.github/workflows/agentguard-drift-watch.yml'));
 
   // Chaos replay (1/8 -> 8/8) and SARIF v2.1.0 export
   const replay = await App.page.runChaosReplay();
@@ -68,9 +69,10 @@ test('apps/agentguard registers all 7 shielded actions and executes core flows',
   App.page.clearReceipts();
 });
 
-test('apps/agentguard bridge exposes ONLY strictly public read action', async () => {
+test('apps/agentguard bridge exposes ONLY strictly public read actions (capabilities + verify_agentic_site)', async () => {
   const bridge = collectActions(registerBridge);
-  assert.equal(bridge.size, 1);
+  assert.equal(bridge.size, 2);
+
   const cap = bridge.get('get_agentguard_capabilities');
   assert.ok(cap);
   assert.equal(cap.effect, 'read');
@@ -79,4 +81,42 @@ test('apps/agentguard bridge exposes ONLY strictly public read action', async ()
   const out = await cap.execute({});
   assert.equal(out.ok, true);
   assert.equal(out.name, 'AgentGuard');
+
+  const verify = bridge.get('verify_agentic_site');
+  assert.ok(verify);
+  assert.equal(verify.effect, 'read');
+  assert.equal(verify.availability, 'bridge');
+  assert.deepEqual(verify.callerOrigins, ['*']);
+
+  // Non-HTTPS rejected cleanly without throwing
+  const bad = await verify.execute({ url: 'http://example.com/' });
+  assert.equal(bad.ok, false);
+
+  // Mocked fetch returns compact oracle verdict
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify({
+        ok: true,
+        effectiveVerdict: 'safe',
+        transitiveRisk: false,
+        redirectedCrossOrigin: false,
+        peerChain: [{ origin: 'https://peer.example', verdict: 'safe', score: 93, ed25519Status: 'valid', redirectedCrossOrigin: false }],
+        audit: {
+          summary: { score: 93, grade: 'A', counts: { critical: 0, high: 0 } },
+          metadata: { signatureVerification: { status: 'valid' } },
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  try {
+    const ok = await verify.execute({ url: 'https://agentguard-pink.vercel.app/', depth: 2 });
+    assert.equal(ok.ok, true);
+    assert.equal(ok.verdict, 'safe');
+    assert.equal(ok.score, 93);
+    assert.equal(ok.ed25519Status, 'valid');
+    assert.equal(ok.peerChainSummary.length, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });

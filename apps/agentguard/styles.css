@@ -665,6 +665,48 @@ th { background: var(--bg); color: var(--ink-muted); font-weight: 600; font-size
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+.verdict-peers {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  background: var(--low-bg);
+  border: 1px solid #bae6fd;
+  border-radius: var(--radius-sm);
+  color: var(--low);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.verdict-peers.risk {
+  background: var(--critical-bg);
+  border-color: var(--critical-border);
+  color: var(--critical);
+}
+.toggle-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.endpoint-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.endpoint-list code {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  color: var(--ink);
+}
 .verdict-actions { margin-top: 16px; display: flex; gap: 8px; flex-wrap: wrap; }
 
 @media (max-width: 768px) {

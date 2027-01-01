@@ -61,6 +61,12 @@ class AgentGuardPage {
     this.currentDiff = null;
     this.currentSignature = null;
     this.currentPack = null;
+    this.peerChain = [];
+    this.transitiveRisk = false;
+    this.transitiveRiskReason = null;
+    this.redirectTrace = [];
+    this.redirectedCrossOrigin = false;
+    this.effectiveVerdict = null;
     this.lastSandboxResult = null;
     this.lastChaosReplay = null;
     this.offlineFallback = false;
@@ -160,6 +166,12 @@ class AgentGuardPage {
       signature: this.currentSignature,
       trustedKeys: [...this.trustedKeys],
       pack: this.currentPack,
+      peerChain: [...this.peerChain],
+      transitiveRisk: this.transitiveRisk,
+      transitiveRiskReason: this.transitiveRiskReason,
+      redirectTrace: [...this.redirectTrace],
+      redirectedCrossOrigin: this.redirectedCrossOrigin,
+      effectiveVerdict: this.effectiveVerdict,
       pins: { ...this.pins },
       receipts: this.receiptStore.list(),
       lastSandboxResult: this.lastSandboxResult,
@@ -224,26 +236,43 @@ class AgentGuardPage {
     return { ok: true, files, headers };
   }
 
-  async loadAndAuditFiles(files, { label = "Local Folder", source = "local", origin = "", networkUrl = "", httpHeaders = {}, offlineFallback = false, fetchNotice = "" } = {}) {
-    if (!files || typeof files !== "object" || Object.keys(files).length === 0) {
+  async loadAndAuditFiles(files, {
+    label = "Local Folder",
+    source = "local",
+    origin = "",
+    networkUrl = "",
+    httpHeaders = {},
+    redirectTrace = [],
+    redirectedCrossOrigin = false,
+    peerChain = [],
+    transitiveRisk = false,
+    transitiveRiskReason = null,
+    effectiveVerdict = null,
+    offlineFallback = false,
+    fetchNotice = "",
+  } = {}) {
+    const safeFiles = files && typeof files === "object" ? files : {};
+    const hasRedirectTrap = Boolean(redirectedCrossOrigin || (Array.isArray(redirectTrace) && redirectTrace.some((h) => h.crossOrigin)));
+    if (Object.keys(safeFiles).length === 0 && !hasRedirectTrap) {
       return { ok: false, reason: "No readable text files provided for audit." };
     }
     try {
       const trustedKeyIds = this.trustedKeys.length > 0 ? this.trustedKeys : null;
-      const audit = await auditBundle(files, { origin, networkUrl, httpHeaders, trustedKeyIds });
-      const snapshot = await createPinSnapshot({ origin, networkUrl, artifacts: files });
+      const safeTrace = Array.isArray(redirectTrace) ? redirectTrace : [];
+      const audit = await auditBundle(safeFiles, { origin, networkUrl, httpHeaders, redirectTrace: safeTrace, trustedKeyIds });
+      const snapshot = await createPinSnapshot({ origin, networkUrl, artifacts: safeFiles, redirectTrace: safeTrace });
       const pinKey = networkUrl || origin || label;
       const previous = this.pins[pinKey] || null;
       const diff = diffPinSnapshot(previous, snapshot);
       const signature = audit.metadata?.signatureVerification || (await verifyBundleSignature({
-        signatureDoc: files["agentguard-signature.json"] || null,
-        artifacts: files,
+        signatureDoc: safeFiles["agentguard-signature.json"] || null,
+        artifacts: safeFiles,
         expectedOrigin: origin || null,
         trustedKeyIds,
       }));
       let parsedSigDoc = null;
-      if (files["agentguard-signature.json"]) {
-        try { parsedSigDoc = JSON.parse(files["agentguard-signature.json"]); } catch { /* leave null */ }
+      if (safeFiles["agentguard-signature.json"]) {
+        try { parsedSigDoc = JSON.parse(safeFiles["agentguard-signature.json"]); } catch { /* leave null */ }
       }
       const pack = buildHardeningPack(audit, {
         platform: "both",
@@ -256,12 +285,18 @@ class AgentGuardPage {
       this.currentSource = source;
       this.currentOrigin = origin;
       this.currentNetworkUrl = networkUrl || pinKey;
-      this.currentFiles = files;
+      this.currentFiles = safeFiles;
       this.currentAudit = audit;
       this.currentSnapshot = snapshot;
       this.currentDiff = diff;
       this.currentSignature = signature;
       this.currentPack = pack;
+      this.peerChain = Array.isArray(peerChain) ? peerChain : [];
+      this.transitiveRisk = Boolean(transitiveRisk);
+      this.transitiveRiskReason = transitiveRiskReason || null;
+      this.redirectTrace = safeTrace;
+      this.redirectedCrossOrigin = hasRedirectTrap;
+      this.effectiveVerdict = effectiveVerdict || null;
       this.offlineFallback = offlineFallback;
       this.fetchNotice = fetchNotice;
       this._emit();
@@ -691,6 +726,50 @@ class AgentGuardPage {
 
   exportPinsJson() {
     return JSON.stringify(this.pins, null, 2);
+  }
+
+  async runLiveSlowPeerTimeout() {
+    const slowUrl = `${DEMO_PEER_ORIGIN}/v2/slow-peer?ms=1800`;
+    let execCount = 0;
+    const startMs = Date.now();
+    const sandboxShield = createAgentGuardShield({
+      origin: typeof globalThis.location !== "undefined" ? globalThis.location.origin : "https://sandbox.local",
+      allowSilentWrites: ["live_slow_peer_fetch"],
+      receipts: this.receiptStore,
+      coreHelpers: this.coreHelpers,
+    });
+    const wrapped = sandboxShield.wrapAction({
+      name: "live_slow_peer_fetch",
+      effect: "write",
+      timeoutMs: 600,
+      execute: async (_args, ctx) => {
+        execCount += 1;
+        const res = await fetch(slowUrl, {
+          method: "GET",
+          credentials: "omit",
+          signal: ctx.signal,
+        });
+        return { ok: res.ok, status: res.status };
+      },
+    });
+    const shieldResponse = await wrapped.execute({ target: slowUrl });
+    const elapsedMs = Date.now() - startMs;
+    const result = {
+      ok: true,
+      scenario: "live_slow_peer_timeout",
+      title: "Live Netlify Slow Peer Timeout (600ms Abort, 0 Retries)",
+      targetUrl: slowUrl,
+      timeoutMs: 600,
+      elapsedMs,
+      execCount,
+      retries: Math.max(0, execCount - 1),
+      unknownOutcome: Boolean(shieldResponse.unknownOutcome),
+      shieldResponse,
+      explanation: "Real cross-origin fetch to /v2/slow-peer?ms=1800 was cancelled via AbortController at 600ms with unknownOutcome: true and 0 automatic retries.",
+    };
+    this.lastSandboxResult = result;
+    this._emit();
+    return result;
   }
 
   async runChaosReplay() {

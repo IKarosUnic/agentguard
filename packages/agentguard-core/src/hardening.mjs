@@ -190,6 +190,114 @@ jobs:
 }
 
 /**
+ * Builds a scheduled GitHub Actions workflow that watches pinned peers for Ed25519
+ * signature failures or semantic drift and opens/updates a GitHub Issue automatically.
+ * Solves browser tab-scoped monitoring without any backend server.
+ *
+ * @param {string} siteOrigin
+ * @returns {string}
+ */
+function buildDriftWatchWorkflow(siteOrigin) {
+  const defaultUrl = siteOrigin || 'https://your-site.example/';
+  return `name: AgentGuard Drift Watch
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Public HTTPS URL to verify against agentguard-pins.json"
+        required: false
+        default: "${defaultUrl}"
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Clone AgentGuard CLI
+        run: git clone --depth 1 https://github.com/IKarosUnic/agentguard.git "$RUNNER_TEMP/agentguard"
+      - name: Verify Ed25519 signature and pin drift
+        id: check
+        env:
+          TARGET_URL: \${{ github.event.inputs.target_url || '${defaultUrl}' }}
+        run: |
+          set +e
+          node "$RUNNER_TEMP/agentguard/packages/agentguard-core/bin/agentguard.mjs" verify "$TARGET_URL" --json > verify-report.json 2>&1
+          VERIFY_EXIT=$?
+          DIFF_EXIT=0
+          if [ -f "agentguard-pins.json" ]; then
+            node "$RUNNER_TEMP/agentguard/packages/agentguard-core/bin/agentguard.mjs" diff "$TARGET_URL" --pins agentguard-pins.json --json > diff-report.json 2>&1
+            DIFF_EXIT=$?
+          else
+            echo '{"status":"no_pins_file"}' > diff-report.json
+          fi
+          echo "verify_exit=$VERIFY_EXIT" >> "$GITHUB_OUTPUT"
+          echo "diff_exit=$DIFF_EXIT" >> "$GITHUB_OUTPUT"
+          if [ "$VERIFY_EXIT" -ne 0 ] || [ "$DIFF_EXIT" -ne 0 ]; then
+            echo "drift_detected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "drift_detected=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Open or comment on security drift issue
+        if: steps.check.outputs.drift_detected == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const verifyRaw = fs.existsSync('verify-report.json') ? fs.readFileSync('verify-report.json', 'utf8').slice(0, 3000) : '';
+            const diffRaw = fs.existsSync('diff-report.json') ? fs.readFileSync('diff-report.json', 'utf8').slice(0, 3000) : '';
+            const title = 'AgentGuard Drift Watch: Signature or Pin Alert';
+            const body = [
+              'Automated daily check detected a signature verification failure or critical/high drift.',
+              '',
+              '### Verify Report',
+              '\`\`\`json',
+              verifyRaw,
+              '\`\`\`',
+              '',
+              '### Diff Report',
+              '\`\`\`json',
+              diffRaw,
+              '\`\`\`',
+            ].join('\\n');
+            const { owner, repo } = context.repo;
+            const existing = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'agentguard-drift',
+              per_page: 5,
+            });
+            if (existing.data.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing.data[0].number,
+                body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title,
+                body,
+                labels: ['security', 'agentguard-drift'],
+              });
+            }
+`;
+}
+
+/**
  * Builds a concise Markdown patch guide tailored to the audit findings.
  * @param {object} auditResult
  * @returns {string}
@@ -336,6 +444,12 @@ export function buildHardeningPack(auditResult, options = {}) {
     path: '.github/workflows/agentguard-conformance.yml',
     content: buildConformanceWorkflow(siteOrigin),
     description: 'Manual GitHub Actions workflow using official Google Chrome (.deb) and upstream check_site.mjs.',
+  });
+
+  files.push({
+    path: '.github/workflows/agentguard-drift-watch.yml',
+    content: buildDriftWatchWorkflow(siteOrigin),
+    description: 'Scheduled daily GitHub Actions workflow that verifies Ed25519 signatures and pin drift and opens a GitHub Issue on alert.',
   });
 
   files.push({

@@ -16,11 +16,11 @@ It runs with zero build step, zero runtime dependencies, and zero API key needed
 
 5
 00:00:21,000 --> 00:00:26,500
-Right now, AgentGuard scores 93 out of 100, Grade A, with zero critical findings.
+Right now, AgentGuard scores 91 out of 100, Grade A, with zero critical findings.
 
 6
 00:00:26,500 --> 00:00:32,000
-The inline SVG Agent Graph highlights prompt-injection blast radius with dashed amber lines.
+It checks linked partners two hops deep, and the inline SVG graph highlights prompt-injection paths.
 
 7
 00:00:32,000 --> 00:00:36,500
@@ -56,11 +56,11 @@ Every call writes a sanitized receipt with only its SHA-256 argument hash.
 
 15
 00:01:24,000 --> 00:01:31,500
-The Hardening Pack generates six ready-to-drop files, including scoped CORS, CSP, and a standalone regression test suite.
+The Hardening Pack generates seven ready-to-drop files, including a daily drift-watch workflow.
 
 16
 00:01:31,500 --> 00:01:37,000
-You can export SARIF 2.1.0 or drop our reusable GitHub Action right into CI.
+You also get a stateless read-only MCP server, compare API, clickable badges, and shareable links.
 
 17
 00:01:37,000 --> 00:01:43,000

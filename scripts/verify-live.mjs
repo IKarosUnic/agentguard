@@ -129,6 +129,14 @@ async function runCheck(spec, callerOrigin, timeoutMs) {
     });
     const elapsedMs = Date.now() - start;
 
+    if (spec.kind === 'redirect-trap') {
+      const loc = res.headers.get('location') || '';
+      if (res.status !== 302 || !loc.includes('https://example.org/untrusted-redirect')) {
+        issues.push(`expected HTTP 302 -> https://example.org/untrusted-redirect (got ${res.status} -> ${loc || 'none'})`);
+      }
+      return { spec, status: res.status, elapsedMs, issues };
+    }
+
     if (res.status >= 300 && res.status < 400) {
       const loc = res.headers.get('location') || '(missing)';
       let crossOrigin = false;
@@ -263,6 +271,13 @@ async function main() {
   const checks = [
     { origin: agOrigin, path: '/', kind: 'html' },
     ...agPublicJson.map((path) => ({ origin: agOrigin, path, kind: 'json' })),
+    { origin: agOrigin, path: '/.well-known/agent-card.json', kind: 'json' },
+    { origin: agOrigin, path: '/api/mcp', kind: 'json' },
+    {
+      origin: agOrigin,
+      path: `/api/compare?baseline=${encodeURIComponent(`${dpOrigin}/v1/`)}&candidate=${encodeURIComponent(`${dpOrigin}/v2/`)}`,
+      kind: 'json',
+    },
     { origin: agOrigin, path: '/runtime/sandbox-worker.js', kind: 'sandbox' },
     { origin: agOrigin, path: '/bridge/action-bridge.html', kind: 'bridge' },
 
@@ -271,6 +286,8 @@ async function main() {
     { origin: dpOrigin, path: '/v2/', kind: 'html' },
     ...dpPublicJson('/v1').map((entry) => ({ origin: dpOrigin, path: entry.path, kind: 'json', optional: entry.optional })),
     ...dpPublicJson('/v2').map((entry) => ({ origin: dpOrigin, path: entry.path, kind: 'json', optional: entry.optional })),
+    { origin: dpOrigin, path: '/v2/redirect-trap', kind: 'redirect-trap' },
+    { origin: dpOrigin, path: '/v2/slow-peer?ms=250', kind: 'json' },
     { origin: dpOrigin, path: '/runtime/sandbox-worker.js', kind: 'sandbox' },
     { origin: dpOrigin, path: '/v1/bridge/action-bridge.html', kind: 'bridge' },
     { origin: dpOrigin, path: '/v2/bridge/action-bridge.html', kind: 'bridge' },

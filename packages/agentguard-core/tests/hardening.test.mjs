@@ -19,11 +19,12 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
   });
 
   const paths = pack.files.map((f) => f.path);
-  assert.equal(paths.length, 6);
+  assert.equal(paths.length, 7);
   assert.ok(paths.includes('vercel.json'));
   assert.ok(paths.includes('_headers'));
   assert.ok(paths.includes('agentguard-pins.json'));
   assert.ok(paths.includes('.github/workflows/agentguard-conformance.yml'));
+  assert.ok(paths.includes('.github/workflows/agentguard-drift-watch.yml'));
   assert.ok(paths.includes('agentguard-security.test.mjs'));
   assert.ok(paths.includes('HARDENING_PATCHES.md'));
 
@@ -77,4 +78,9 @@ test('buildHardeningPack generates vercel.json, _headers, pins, workflow, and pa
   const workflow = pack.files.find((f) => f.path === '.github/workflows/agentguard-conformance.yml').content;
   assert.match(workflow, /google-chrome-stable_current_amd64\.deb/);
   assert.match(workflow, /CONFORMANCE_OPENROUTER_API_KEY/);
+
+  const driftWatch = pack.files.find((f) => f.path === '.github/workflows/agentguard-drift-watch.yml').content;
+  assert.match(driftWatch, /cron:\s*'0 6 \* \* \*'/);
+  assert.match(driftWatch, /agentguard-drift/);
+  assert.match(driftWatch, /issues:\s*write/);
 });

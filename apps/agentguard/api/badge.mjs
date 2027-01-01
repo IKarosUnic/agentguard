@@ -2,13 +2,13 @@
  * Vercel Serverless Function: GET /api/badge
  *
  * Emits a dynamic, Edge-cached SVG badge showing the live AgentGuard score, grade,
- * and Ed25519 signature status for any public HTTPS Open Agentic Website.
+ * Ed25519 signature status, and optional 2-hop peer supply-chain risk for any public HTTPS site.
  *
  * Usage in README.md:
- *   ![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=https://your-site.example/)
+ *   [![AgentGuard Security Score](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fyour-site.example%2F)](https://agentguard-pink.vercel.app/?url=https%3A%2F%2Fyour-site.example%2F)
  */
 
-import { auditBundle } from '../vendor/agentguard-core/index.mjs';
+import { auditSiteWithPeers } from './_lib/audit-service.mjs';
 import { loadRemoteBundle } from './_lib/remote-loader.mjs';
 
 const GRADE_COLORS = {
@@ -95,26 +95,27 @@ export function createBadgeHandler({ loadBundleFn = loadRemoteBundle } = {}) {
       return;
     }
 
-    try {
-      const bundle = await loadBundleFn(targetUrl);
-      const audit = await auditBundle(bundle.files, {
-        origin: bundle.origin,
-        networkUrl: bundle.networkUrl,
-        httpHeaders: bundle.httpHeaders,
-        redirectTrace: bundle.redirectTrace,
-      });
+    const depth = getQueryParam(req, 'depth').trim() === '2' ? 2 : 1;
 
-      const score = audit.summary.score;
-      const grade = audit.summary.grade;
-      const sigStatus = audit.metadata?.signatureVerification?.status || 'unsigned';
+    try {
+      const result = await auditSiteWithPeers(targetUrl, { depth, loadBundleFn });
+      const score = result.audit.summary.score;
+      const grade = result.audit.summary.grade;
+      const sigStatus = result.audit.metadata?.signatureVerification?.status || 'unsigned';
 
       let value = `${score}/100 ${grade}`;
       let color = GRADE_COLORS[grade] || '#64748b';
-      if (sigStatus === 'valid') {
-        value = `${score}/100 ${grade} · Ed25519`;
-      } else if (sigStatus !== 'unsigned' && sigStatus !== 'unsupported_runtime') {
+      if (result.redirectedCrossOrigin) {
+        value = 'Redirect Trap';
+        color = '#991b1b';
+      } else if (sigStatus !== 'valid' && sigStatus !== 'unsigned' && sigStatus !== 'unsupported_runtime') {
         value = `${score}/100 ${grade} · Tampered`;
         color = '#991b1b';
+      } else if (result.transitiveRisk) {
+        value = `${score}/100 ${grade} · Peer Risk`;
+        color = '#b45309';
+      } else if (sigStatus === 'valid') {
+        value = `${score}/100 ${grade} · Ed25519`;
       }
 
       sendSvg(res, 200, renderBadgeSvg({ label: 'AgentGuard', value, color }));

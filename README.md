@@ -74,12 +74,15 @@ node packages/agentguard-core/bin/agentguard.mjs verify https://agentguard-demo-
     sarif_file: agentguard.sarif
 ```
 
-### 2c. Live Vercel Serverless API & Dynamic README Badge
-Zero-dependency Node 22 functions deployed with `apps/agentguard/` (strict `https://` + anti-SSRF DNS check + 5 MB cap + zero BYOK key forwarding):
-- **`GET /api/audit?url=<https-url>&format=json|sarif|bundle`** — Audits any public HTTPS site server-side (zero browser CORS limits), returning real HTTP headers, redirect trace, and Edge-cached JSON/SARIF v2.1.0. Used automatically by the **Audit Public HTTPS URL** button with seamless direct-fetch fallback when running locally.
-- **`GET /api/badge?url=<https-url>`** — Emits an Edge-cached SVG badge showing live score, grade, and Ed25519 signature status:
+### 2c. Live Vercel Serverless API, Stateless MCP Server & Clickable Badges
+Zero-dependency Node 22 functions deployed with `apps/agentguard/` (strict `https://` + anti-SSRF DNS check on every hop + 5 MB cap + 64 KB POST cap + zero BYOK key forwarding):
+- **`GET /api/audit?url=<https-url>&format=json|sarif|bundle&depth=1|2&maxPeers=5`** — Audits any public HTTPS site server-side (zero browser CORS limits), capturing real HTTP headers, fail-closed cross-origin `redirectTrace`, optional 2-hop `peerChain`, `transitiveRisk`, and `effectiveVerdict`.
+- **`GET /api/compare?baseline=<url1>&candidate=<url2>`** & **`POST /api/compare`** — Compares two live HTTPS sites (or a caller-supplied `agentguard-pins.json` snapshot against a live candidate) for semantic drift, instruction diffs, action-effect downgrades, and Ed25519 signature regressions.
+- **`GET|POST /api/mcp`** — Stateless, read-only JSON-RPC 2.0 MCP server (`protocolVersion: "2025-03-26"`) exposing 3 tools: `audit_agentic_site`, `verify_site_signature`, and `compare_agentic_sites`.
+- **`GET /.well-known/agent-card.json`** — A2A Agent Card describing AgentGuard Suite's MCP endpoint, bridge oracle, and skills.
+- **`GET /api/badge?url=<https-url>&depth=1|2`** — Emits an Edge-cached SVG badge showing live score, grade, Ed25519 status, redirect traps, or peer risk (clickable to a shareable `?url=` report):
   ```markdown
-  ![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fagentguard-demo-peer.netlify.app%2Fv1%2F)
+  [![AgentGuard Security Score](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fagentguard-demo-peer.netlify.app%2Fv1%2F)](https://agentguard-pink.vercel.app/?url=https%3A%2F%2Fagentguard-demo-peer.netlify.app%2Fv1%2F)
   ```
 
 ### 3. Drop-In Shield Wrapper (`site-actions.js`)
@@ -108,11 +111,11 @@ Copy [`.github/workflows/conformance.yml`](.github/workflows/conformance.yml) in
 
 | Check | Target | Result |
 | --- | --- | --- |
-| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 67/67 tests passed (incl. `skill.test.mjs`, `api.test.mjs`) |
+| **Local / CI Test Suite** (Node 22/24) | `npm run check` (`verify:runtime` + `verify:vendor` + tests) | **PASS** — 75/75 tests passed (incl. `api.test.mjs`, `actions.test.mjs`, `i18n.test.mjs`, `skill.test.mjs`) |
 | **Conformance #2** (`ubuntu-latest`, Chrome `.deb`) | `https://agentguard-pink.vercel.app/` (`--scripted-only`) | **PASS** (`P2` skipped as `INFO`) |
-| **`verify:live`** (cross-origin HTTPS) | Vercel + Netlify | **25/25 required PASS**, 0 failed, 4 subpath `.well-known` `INFO` |
+| **`verify:live`** (cross-origin HTTPS) | Vercel + Netlify (incl. `/api/mcp`, `/api/compare`, `agent-card.json`, traps) | **PASS** (see live summary) |
 | **`check_partner.mjs`** (bidirectional HTTPS) | `agentguard ↔ demo-peer v1` & `→ v2` | **PASS** (`EXIT 0` all directions) |
-| **Live HTTPS `audit`** | `agentguard-pink.vercel.app` | **93/100 (Grade A)** — `critical: 0, high: 0` |
+| **Local `audit`** | `apps/agentguard` | **91/100 (Grade A)** — `critical: 0, high: 0` |
 | **Live HTTPS `audit`** | `demo-peer v1` vs `v2` | **93/100 (A)** vs **2/100 (F)** |
 | **Live HTTPS `diff v1 → v2`** | Netlify `v1` pin vs `v2` | **Drifted (`critical`)** — caught downgrade, bridge `*`, instruction diff |
 | **Marrow Point calibration** (read-only) | `guesthouse` / `harbor_tours` / `pizza` | **73/100 (C)** / **68/100 (D)** / **73/100 (C)** |

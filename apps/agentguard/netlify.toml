@@ -37,6 +37,16 @@
     Access-Control-Allow-Origin = "*"
 
 [[headers]]
+  for = "/.well-known/agent-card.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+
+[[headers]]
   for = "/runtime/sandbox-worker.js"
   [headers.values]
     Content-Security-Policy = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"

@@ -1,13 +1,16 @@
 // AgentGuard Workbench UI controller (pure static ESM, zero build step).
 
 import { renderAgentGraph } from "./graph-view.js";
-import { STRINGS, buildSimpleVerdict } from "./i18n.js";
+import { LANG_STORAGE_KEY, STRINGS, buildSimpleVerdict, resolveInitialLanguage } from "./i18n.js";
 import { App, OVERSIZED_DEMO_PAYLOAD } from "./site-actions.js";
 import { AssistantMount } from "./site.js";
+import { DEMO_PEER_ORIGIN } from "./config.js";
 
 const TEXT_EXTS = [".json", ".js", ".mjs", ".html", ".hocon", ".css", ".toml", ".txt", ".md"];
 const VIEW_MODE_KEY = "agentguard.viewMode.v1";
-const LANG_KEY = "agentguard.lang.v1";
+const SHARE_ORIGIN = "https://agentguard-pink.vercel.app";
+const REDIRECT_TRAP_URL = `${DEMO_PEER_ORIGIN}/v2/redirect-trap`;
+const MCP_SNIPPET = `curl -sS -X POST ${SHARE_ORIGIN}/api/mcp -H "Content-Type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`;
 let activePackIndex = 0;
 let viewMode = "simple";
 let currentLang = "en";
@@ -15,10 +18,9 @@ let currentLang = "en";
 try {
   const savedMode = globalThis.localStorage?.getItem(VIEW_MODE_KEY);
   if (savedMode === "simple" || savedMode === "tech") viewMode = savedMode;
-  const savedLang = globalThis.localStorage?.getItem(LANG_KEY);
-  if (savedLang === "en" || savedLang === "es") currentLang = savedLang;
+  currentLang = resolveInitialLanguage(globalThis.localStorage);
 } catch {
-  // Ignore storage restrictions
+  currentLang = "en";
 }
 
 function el(tag, props = {}, children = []) {
@@ -101,6 +103,54 @@ function renderFindings(state) {
   notesEl.replaceChildren(
     el("strong", { textContent: "Static Coverage Limits: " }),
     document.createTextNode((state.audit.summary.coverageNotes || []).join(" "))
+  );
+
+  renderPeerChainPanel(state);
+}
+
+function renderPeerChainPanel(state) {
+  const panel = document.querySelector("#peer-chain-panel");
+  const badge = document.querySelector("#peer-chain-badge");
+  const reason = document.querySelector("#peer-chain-reason");
+  const body = document.querySelector("#peer-chain-body");
+  if (!panel || !badge || !reason || !body) return;
+
+  const peers = Array.isArray(state.peerChain) ? state.peerChain : [];
+  if (peers.length === 0) {
+    panel.classList.add("hidden");
+    return;
+  }
+
+  panel.classList.remove("hidden");
+  if (state.transitiveRisk) {
+    badge.className = "pill pill-critical";
+    badge.textContent = "Transitive Risk";
+    reason.textContent = state.transitiveRiskReason || "A linked peer presents supply-chain risk.";
+  } else if (peers.some((p) => p.verdict === "caution")) {
+    badge.className = "pill pill-medium";
+    badge.textContent = "Caution";
+    reason.textContent = "One or more linked peers were unreachable or returned high findings.";
+  } else {
+    badge.className = "pill pill-pass";
+    badge.textContent = "Clean";
+    reason.textContent = `All ${peers.length} linked peer(s) audited with zero critical risks.`;
+  }
+
+  body.replaceChildren(
+    ...peers.map((p) =>
+      el("tr", {}, [
+        el("td", { textContent: p.origin || p.networkUrl || "(unknown)" }),
+        el("td", { textContent: p.score !== null && p.score !== undefined ? `${p.score} (${p.grade})` : "--" }),
+        el("td", { textContent: p.ed25519Status || "unsigned" }),
+        el("td", { textContent: p.redirectedCrossOrigin ? "302 BLOCKED" : "No" }),
+        el("td", {}, [
+          el("span", {
+            className: `pill ${p.verdict === "block" ? "pill-critical" : p.verdict === "caution" ? "pill-medium" : "pill-pass"}`,
+            textContent: p.verdict || "caution",
+          }),
+        ]),
+      ])
+    )
   );
 }
 
@@ -287,13 +337,30 @@ function renderHardeningTab(state) {
 
   const badgeEl = document.querySelector("#badge-snippet");
   if (badgeEl) {
-    const targetUrl =
-      state.origin && /^https:\/\//i.test(state.origin)
-        ? state.networkUrl && /^https:\/\//i.test(state.networkUrl)
-          ? state.networkUrl
-          : `${state.origin}/`
-        : "https://agentguard-pink.vercel.app/";
-    badgeEl.textContent = `![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=${encodeURIComponent(targetUrl)})`;
+    const targetUrl = getShareTargetUrl(state);
+    const enc = encodeURIComponent(targetUrl);
+    badgeEl.textContent = `[![AgentGuard Security Score](${SHARE_ORIGIN}/api/badge?url=${enc})](${SHARE_ORIGIN}/?url=${enc})`;
+  }
+}
+
+function getShareTargetUrl(state) {
+  if (state?.networkUrl && /^https:\/\//i.test(state.networkUrl)) return state.networkUrl;
+  if (state?.origin && /^https:\/\//i.test(state.origin)) return `${state.origin}/`;
+  return `${SHARE_ORIGIN}/`;
+}
+
+function getDepthChecked() {
+  return Boolean(document.querySelector("#simple-depth-2")?.checked ?? document.querySelector("#tech-depth-2")?.checked ?? true);
+}
+
+function copyShareLink(btn) {
+  const targetUrl = getShareTargetUrl(App.page.getViewState());
+  const shareUrl = `${SHARE_ORIGIN}/?url=${encodeURIComponent(targetUrl)}`;
+  navigator.clipboard?.writeText(shareUrl);
+  if (btn) {
+    const prev = btn.textContent;
+    btn.textContent = STRINGS[currentLang].copied;
+    setTimeout(() => { btn.textContent = prev; }, 1400);
   }
 }
 
@@ -324,7 +391,12 @@ function applyLanguage() {
   setText("#chip-safe", t.chipSafe);
   setText("#chip-tampered", t.chipTampered);
   setText("#chip-replay", t.chipReplay);
+  setText("#chip-redirect-trap", t.chipRedirectTrap);
+  setText("#chip-slow-peer", t.chipSlowPeer);
   setText("#chip-folder", t.chipFolder);
+  setText("#simple-depth-label", t.checkPeersToggle);
+  setText("#btn-copy-share-simple", t.copyShare);
+  setText("#btn-copy-share-tech", t.copyShare);
   setText("#btn-open-tech", t.openTechBtn);
   setText("#assistant-heading", t.assistantTitle);
   setText("#assistant-desc", t.assistantDesc);
@@ -339,6 +411,7 @@ function renderSimpleView(state) {
   const scoreEl = document.querySelector("#verdict-score");
   const headEl = document.querySelector("#verdict-headline");
   const listEl = document.querySelector("#verdict-bullets");
+  const peersEl = document.querySelector("#verdict-peers");
   const replayEl = document.querySelector("#verdict-replay");
   if (!card || !badge || !scoreEl || !headEl || !listEl || !replayEl) return;
 
@@ -356,7 +429,20 @@ function renderSimpleView(state) {
   scoreEl.textContent = v.scoreText;
   headEl.textContent = v.headline;
   listEl.replaceChildren(...v.bullets.map((b) => el("li", { textContent: b })));
-  if (v.replaySummary) {
+  if (peersEl) {
+    if (v.peerSummary) {
+      peersEl.textContent = v.peerSummary;
+      peersEl.classList.toggle("risk", Boolean(state.transitiveRisk));
+      peersEl.classList.remove("hidden");
+    } else {
+      peersEl.classList.add("hidden");
+    }
+  }
+  if (state.lastSandboxResult?.scenario === "live_slow_peer_timeout") {
+    const s = state.lastSandboxResult;
+    replayEl.textContent = `Live slow peer timeout: cancelled at ${s.elapsedMs}ms (timeout ${s.timeoutMs}ms), unknownOutcome=${s.unknownOutcome}, retries=${s.retries}.`;
+    replayEl.classList.remove("hidden");
+  } else if (v.replaySummary) {
     replayEl.textContent = v.replaySummary;
     replayEl.classList.remove("hidden");
   } else {
@@ -420,6 +506,110 @@ async function handleFileList(fileList) {
   });
 }
 
+async function auditPublicUrl(raw) {
+  if (!raw) return;
+  try {
+    const u = new URL(raw);
+    const depth = getDepthChecked() ? 2 : 1;
+    // Try serverless /api/audit first (full files + real HTTP headers + redirects + 2-hop peer chain)
+    if (u.protocol === "https:" && /^https?:$/.test(globalThis.location?.protocol || "")) {
+      try {
+        const apiRes = await fetch(`/api/audit?url=${encodeURIComponent(u.href)}&format=bundle&depth=${depth}`, {
+          method: "GET",
+          credentials: "omit",
+        });
+        if (apiRes.ok) {
+          const data = await apiRes.json();
+          if (data?.ok && (data.files || data.redirectedCrossOrigin)) {
+            await App.page.loadAndAuditFiles(data.files || {}, {
+              label: `${raw} (via /api/audit)`,
+              source: "url",
+              origin: data.origin || u.origin,
+              networkUrl: data.networkUrl || u.href,
+              httpHeaders: data.httpHeaders || {},
+              redirectTrace: data.redirectTrace || [],
+              redirectedCrossOrigin: Boolean(data.redirectedCrossOrigin),
+              peerChain: data.peerChain || [],
+              transitiveRisk: Boolean(data.transitiveRisk),
+              transitiveRiskReason: data.transitiveRiskReason || null,
+              effectiveVerdict: data.effectiveVerdict || null,
+              fetchNotice: data.redirectedCrossOrigin
+                ? `Cross-origin redirect trap caught fail-closed by /api/audit.`
+                : `Audited server-side via /api/audit (depth=${depth}, ${Object.keys(data.files || {}).length} file(s), ${Array.isArray(data.peerChain) ? data.peerChain.length : 0} peer(s)).`,
+            });
+            return data;
+          }
+        }
+      } catch {
+        // Local static server without /api/audit — fall back to direct browser fetch
+      }
+    }
+
+    const base = u.href.endsWith("/") ? u.href : `${u.origin}${u.pathname.replace(/[^/]*$/, "")}`;
+    const fetched = await App.page._fetchBundleFromBase(base);
+    if (!fetched.ok) {
+      renderAll({
+        ...App.page.getViewState(),
+        offlineFallback: true,
+        fetchNotice: `Could not fetch ${raw} directly (${fetched.error || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
+      });
+      return null;
+    }
+    await App.page.loadAndAuditFiles(fetched.files, {
+      label: raw,
+      source: "url",
+      origin: u.origin,
+      networkUrl: u.href,
+      httpHeaders: fetched.headers,
+      fetchNotice: `Loaded live from ${base}`,
+    });
+    return null;
+  } catch (err) {
+    renderAll({
+      ...App.page.getViewState(),
+      offlineFallback: true,
+      fetchNotice: `Could not fetch ${raw} directly (${err?.message || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
+    });
+    return null;
+  }
+}
+
+async function runLiveRedirectTrap() {
+  document.querySelector("#url-input").value = REDIRECT_TRAP_URL;
+  document.querySelector("#simple-url-input").value = REDIRECT_TRAP_URL;
+  const outEl = document.querySelector("#sandbox-output");
+  try {
+    const apiRes = await fetch(`/api/audit?url=${encodeURIComponent(REDIRECT_TRAP_URL)}&format=bundle`, {
+      method: "GET",
+      credentials: "omit",
+    });
+    const data = await apiRes.json();
+    if (outEl) outEl.textContent = JSON.stringify(data, null, 2);
+    if (data?.ok) {
+      await App.page.loadAndAuditFiles(data.files || {}, {
+        label: "Netlify 302 Redirect Trap",
+        source: "url",
+        origin: data.origin || DEMO_PEER_ORIGIN,
+        networkUrl: REDIRECT_TRAP_URL,
+        httpHeaders: data.httpHeaders || {},
+        redirectTrace: data.redirectTrace || [],
+        redirectedCrossOrigin: Boolean(data.redirectedCrossOrigin),
+        effectiveVerdict: data.effectiveVerdict || "block",
+        fetchNotice: "Live HTTP 302 cross-origin redirect trap captured without following.",
+      });
+    }
+  } catch (err) {
+    if (outEl) {
+      outEl.textContent = JSON.stringify({
+        ok: false,
+        scenario: "live_redirect_trap",
+        note: "Requires live Vercel /api/audit endpoint (unavailable on local static server).",
+        error: err?.message || "fetch failed",
+      }, null, 2);
+    }
+  }
+}
+
 function wireUi() {
   // Mode & language toggles
   const setMode = (mode) => {
@@ -429,7 +619,7 @@ function wireUi() {
   };
   const setLang = (lang) => {
     currentLang = lang;
-    try { globalThis.localStorage?.setItem(LANG_KEY, lang); } catch { /* ignore */ }
+    try { globalThis.localStorage?.setItem(LANG_STORAGE_KEY, lang); } catch { /* ignore */ }
     applyLanguage();
   };
   document.querySelector("#btn-mode-simple")?.addEventListener("click", () => setMode("simple"));
@@ -438,12 +628,22 @@ function wireUi() {
   document.querySelector("#btn-lang-en")?.addEventListener("click", () => setLang("en"));
   document.querySelector("#btn-lang-es")?.addEventListener("click", () => setLang("es"));
 
+  // Sync 2-hop checkboxes
+  const sDepth = document.querySelector("#simple-depth-2");
+  const tDepth = document.querySelector("#tech-depth-2");
+  sDepth?.addEventListener("change", () => { if (tDepth) tDepth.checked = sDepth.checked; });
+  tDepth?.addEventListener("change", () => { if (sDepth) sDepth.checked = tDepth.checked; });
+
+  // Share link buttons
+  document.querySelector("#btn-copy-share-simple")?.addEventListener("click", (e) => copyShareLink(e.currentTarget));
+  document.querySelector("#btn-copy-share-tech")?.addEventListener("click", (e) => copyShareLink(e.currentTarget));
+
   // Simple View prompt bar & chips
   const runSimpleUrl = () => {
     const val = document.querySelector("#simple-url-input")?.value.trim();
     if (!val) return;
     document.querySelector("#url-input").value = val;
-    document.querySelector("#btn-audit-url").click();
+    auditPublicUrl(val);
   };
   document.querySelector("#btn-simple-check")?.addEventListener("click", runSimpleUrl);
   document.querySelector("#simple-url-input")?.addEventListener("keydown", (e) => {
@@ -453,6 +653,8 @@ function wireUi() {
   document.querySelector("#chip-safe")?.addEventListener("click", () => App.page.inspectSiteBundle({ source: "demo-v1" }));
   document.querySelector("#chip-tampered")?.addEventListener("click", () => App.page.inspectSiteBundle({ source: "demo-v2" }));
   document.querySelector("#chip-replay")?.addEventListener("click", () => App.page.runChaosReplay());
+  document.querySelector("#chip-redirect-trap")?.addEventListener("click", () => runLiveRedirectTrap());
+  document.querySelector("#chip-slow-peer")?.addEventListener("click", () => App.page.runLiveSlowPeerTimeout());
   document.querySelector("#chip-folder")?.addEventListener("click", () => document.querySelector("#folder-input")?.click());
 
   // Tabs
@@ -498,61 +700,11 @@ function wireUi() {
     App.page.loadAndAuditFiles(files, { label: "Pasted JSON", source: "paste" });
   });
 
-  document.querySelector("#btn-audit-url").addEventListener("click", async () => {
+  document.querySelector("#btn-audit-url").addEventListener("click", () => {
     const raw = document.querySelector("#url-input").value.trim();
-    if (!raw) return;
-    try {
-      const u = new URL(raw);
-      // Try serverless /api/audit first (full files + real HTTP headers + redirects, zero browser CORS limits)
-      if (u.protocol === "https:" && /^https?:$/.test(globalThis.location?.protocol || "")) {
-        try {
-          const apiRes = await fetch(`/api/audit?url=${encodeURIComponent(u.href)}&format=bundle`, {
-            method: "GET",
-            credentials: "omit",
-          });
-          if (apiRes.ok) {
-            const data = await apiRes.json();
-            if (data?.ok && data.files) {
-              await App.page.loadAndAuditFiles(data.files, {
-                label: `${raw} (via /api/audit)`,
-                source: "url",
-                origin: data.origin || u.origin,
-                networkUrl: data.networkUrl || u.href,
-                httpHeaders: data.httpHeaders || {},
-                fetchNotice: `Audited server-side via /api/audit (${Object.keys(data.files).length} file(s), real HTTP headers captured).`,
-              });
-              return;
-            }
-          }
-        } catch {
-          // Local static server without /api/audit — fall back to direct browser fetch
-        }
-      }
-
-      const base = u.href.endsWith("/") ? u.href : `${u.origin}${u.pathname.replace(/[^/]*$/, "")}`;
-      const fetched = await App.page._fetchBundleFromBase(base);
-      if (!fetched.ok) {
-        renderAll({
-          ...App.page.getViewState(),
-          offlineFallback: true,
-          fetchNotice: `Could not fetch ${raw} directly (${fetched.error || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
-        });
-        return;
-      }
-      await App.page.loadAndAuditFiles(fetched.files, {
-        label: raw,
-        source: "url",
-        origin: u.origin,
-        networkUrl: u.href,
-        httpHeaders: fetched.headers,
-        fetchNotice: `Loaded live from ${base}`,
-      });
-    } catch (err) {
-      renderAll({
-        ...App.page.getViewState(),
-        offlineFallback: true,
-        fetchNotice: `Could not fetch ${raw} directly (${err?.message || "CORS/network error"}). Use Paste JSON fallback or Load Local Folder.`,
-      });
+    if (raw) {
+      document.querySelector("#simple-url-input").value = raw;
+      auditPublicUrl(raw);
     }
   });
 
@@ -588,6 +740,8 @@ function wireUi() {
   for (const btn of document.querySelectorAll("[data-scenario]")) {
     btn.addEventListener("click", () => App.page.runShieldSandbox({ scenario: btn.getAttribute("data-scenario") }));
   }
+  document.querySelector("#btn-live-redirect-trap")?.addEventListener("click", () => runLiveRedirectTrap());
+  document.querySelector("#btn-live-slow-peer")?.addEventListener("click", () => App.page.runLiveSlowPeerTimeout());
   document.querySelector("#btn-receipts-export").addEventListener("click", () => {
     downloadText("agentguard-receipts.json", App.page.receiptStore.exportJson());
   });
@@ -616,11 +770,32 @@ function wireUi() {
   document.querySelector("#btn-copy-badge").addEventListener("click", () => {
     navigator.clipboard?.writeText(document.querySelector("#badge-snippet").textContent);
   });
+  document.querySelector("#btn-copy-mcp")?.addEventListener("click", (e) => {
+    navigator.clipboard?.writeText(MCP_SNIPPET);
+    const btn = e.currentTarget;
+    const prev = btn.textContent;
+    btn.textContent = STRINGS[currentLang].copied;
+    setTimeout(() => { btn.textContent = prev; }, 1400);
+  });
 }
 
 App.page.onChange(renderAll);
 wireUi();
+const initParams = new URLSearchParams(globalThis.location?.search || "");
+const initMode = initParams.get("mode");
+if (initMode === "technical" || initMode === "tech") {
+  viewMode = "tech";
+} else if (initMode === "simple") {
+  viewMode = "simple";
+}
 applyViewMode();
 applyLanguage();
 renderOversizedPreview();
-App.page.inspectSiteBundle({ source: "self" });
+const initUrl = initParams.get("url")?.trim();
+if (initUrl) {
+  document.querySelector("#simple-url-input").value = initUrl;
+  document.querySelector("#url-input").value = initUrl;
+  auditPublicUrl(initUrl);
+} else {
+  App.page.inspectSiteBundle({ source: "self" });
+}

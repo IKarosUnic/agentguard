@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSimpleVerdict, STRINGS } from '../i18n.js';
+import { buildSimpleVerdict, resolveInitialLanguage, STRINGS } from '../i18n.js';
 import slowPeerHandler from '../../demo-peer/netlify/functions/slow-peer.mjs';
 
 test('buildSimpleVerdict translates safe, caution, and danger verdicts in EN and ES', () => {
@@ -39,6 +39,39 @@ test('buildSimpleVerdict translates safe, caution, and danger verdicts in EN and
   assert.equal(danger.level, 'danger');
   assert.equal(danger.badge, STRINGS.es.dangerBadge);
   assert.match(danger.bullets[0], /Alerta de alteración/);
+});
+
+test('resolveInitialLanguage defaults to English on fresh visits and respects saved ES', () => {
+  assert.equal(resolveInitialLanguage(null), 'en');
+  assert.equal(resolveInitialLanguage(undefined), 'en');
+  assert.equal(resolveInitialLanguage({ getItem: () => null }), 'en');
+  assert.equal(resolveInitialLanguage({ getItem: () => 'fr' }), 'en');
+  assert.equal(resolveInitialLanguage({ getItem: () => 'es' }), 'es');
+  assert.equal(resolveInitialLanguage({ getItem: () => { throw new Error('blocked'); } }), 'en');
+});
+
+test('buildSimpleVerdict flags transitiveRisk and redirectedCrossOrigin', () => {
+  const redir = buildSimpleVerdict({
+    label: 'Trap',
+    audit: { summary: { score: 88, grade: 'B', counts: { critical: 0, high: 1 } }, findings: [] },
+    signature: { status: 'unsigned' },
+    redirectedCrossOrigin: true,
+    redirectTrace: [{ from: 'https://a.example/trap', to: 'https://b.example/evil', status: 302, crossOrigin: true }],
+  }, 'en');
+  assert.equal(redir.level, 'danger');
+  assert.equal(redir.scoreText, 'TRAP (302)');
+  assert.match(redir.bullets[0], /302/);
+
+  const chain = buildSimpleVerdict({
+    label: 'Clean Root',
+    audit: { summary: { score: 93, grade: 'A', counts: { critical: 0, high: 0 } }, findings: [] },
+    signature: { status: 'valid' },
+    transitiveRisk: true,
+    transitiveRiskReason: 'Linked peer https://bad.example has tampered_artifact.',
+    peerChain: [{ origin: 'https://bad.example', verdict: 'block', redirectedCrossOrigin: false }],
+  }, 'en');
+  assert.equal(chain.level, 'danger');
+  assert.match(chain.peerSummary, /1 of 1/);
 });
 
 test('Netlify slow-peer function returns delayed JSON with CORS * and no-store', async () => {

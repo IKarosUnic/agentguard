@@ -1,0 +1,59 @@
+{
+  "name": "AgentGuard Suite",
+  "description": "Open-source (Apache-2.0) security auditor, Ed25519 manifest signer & verifier, SHA-256 anti-drift pinner, stateless read-only MCP server, multi-hop supply-chain auditor, and browser shield for the Open Agentic Web (MVP Profile 0.3).",
+  "url": "https://agentguard-pink.vercel.app/",
+  "version": "1.0.0",
+  "protocolVersion": "0.3.0",
+  "provider": {
+    "organization": "IKarosUnic",
+    "url": "https://github.com/IKarosUnic/agentguard"
+  },
+  "documentationUrl": "https://github.com/IKarosUnic/agentguard#readme",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["application/json", "text/plain"],
+  "defaultOutputModes": ["application/json", "text/plain"],
+  "interfaces": {
+    "mcp": {
+      "url": "https://agentguard-pink.vercel.app/api/mcp",
+      "transport": "streamable-http",
+      "protocolVersion": "2025-03-26",
+      "readOnly": true,
+      "stateless": true
+    },
+    "auditApi": "https://agentguard-pink.vercel.app/api/audit",
+    "compareApi": "https://agentguard-pink.vercel.app/api/compare",
+    "badgeApi": "https://agentguard-pink.vercel.app/api/badge",
+    "actionBridge": "https://agentguard-pink.vercel.app/bridge/action-bridge.html",
+    "nsdeployManifest": "https://agentguard-pink.vercel.app/agent-manifest.json"
+  },
+  "skills": [
+    {
+      "id": "audit_agentic_site",
+      "name": "Audit Agentic Site",
+      "description": "Audit a public HTTPS Open Agentic Website for MVP Profile 0.3 security risks, Ed25519 signature status, cross-origin redirects, and optional 2-hop linked peer supply-chain risk.",
+      "tags": ["security", "audit", "mvp-0.3", "supply-chain"],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    },
+    {
+      "id": "verify_site_signature",
+      "name": "Verify Site Signature",
+      "description": "Verify a public HTTPS Open Agentic Website Ed25519 publisher signature (agentguard-signature.json) fail-closed against its live artifacts.",
+      "tags": ["security", "ed25519", "signature", "integrity"],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    },
+    {
+      "id": "compare_agentic_sites",
+      "name": "Compare Agentic Sites",
+      "description": "Compare two public HTTPS Open Agentic Websites (or a saved pin snapshot against a live site) for semantic drift, instruction diffs, action-effect downgrades, and signature regressions.",
+      "tags": ["security", "diff", "drift", "pinning"],
+      "inputModes": ["application/json"],
+      "outputModes": ["application/json"]
+    }
+  ]
+}

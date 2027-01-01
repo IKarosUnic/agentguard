@@ -45,11 +45,19 @@
             <input id="simple-url-input" type="url" placeholder="Paste a website URL, e.g. https://agentguard-demo-peer.netlify.app/v1/" aria-label="Website URL to check" />
             <button id="btn-simple-check" type="button" class="btn btn-primary">Check Site</button>
           </div>
+          <div class="toggle-row">
+            <label class="inline-check">
+              <input id="simple-depth-2" type="checkbox" checked />
+              <span id="simple-depth-label">Check linked peers (2-hop)</span>
+            </label>
+          </div>
           <div class="chip-row" role="group" aria-label="Quick checks">
             <button id="chip-self" type="button" class="chip">Check this site</button>
             <button id="chip-safe" type="button" class="chip">Try a safe site</button>
             <button id="chip-tampered" type="button" class="chip">Try a tampered site</button>
             <button id="chip-replay" type="button" class="chip">Test 8 safety shields</button>
+            <button id="chip-redirect-trap" type="button" class="chip">Test Live 302 Redirect Trap</button>
+            <button id="chip-slow-peer" type="button" class="chip">Test Live Slow Peer Timeout</button>
             <button id="chip-folder" type="button" class="chip">Check local folder</button>
           </div>
         </div>
@@ -61,8 +69,10 @@
           </div>
           <h3 id="verdict-headline" class="verdict-headline">Pick a quick test above or paste any public HTTPS website link.</h3>
           <ul id="verdict-bullets" class="verdict-bullets"></ul>
+          <p id="verdict-peers" class="verdict-peers hidden"></p>
           <p id="verdict-replay" class="verdict-replay hidden"></p>
           <div class="verdict-actions">
+            <button id="btn-copy-share-simple" type="button" class="btn btn-sm">Copy Share Link</button>
             <button id="btn-open-tech" type="button" class="btn btn-accent btn-sm">Inspect Technical Details (5 Tabs)</button>
           </div>
         </article>
@@ -82,6 +92,10 @@
             <input id="url-input" type="url" placeholder="https://example.org/my_network" />
             <button id="btn-audit-url" type="button" class="btn btn-primary btn-sm">Audit</button>
           </div>
+          <label class="inline-check" style="text-transform:none;letter-spacing:0;font-weight:500;">
+            <input id="tech-depth-2" type="checkbox" checked />
+            <span>Check linked peers (2-hop)</span>
+          </label>
           <button id="btn-toggle-paste" type="button" class="btn btn-sm">Paste JSON fallback</button>
           <div id="paste-drawer" class="drawer hidden">
             <textarea id="paste-manifest" rows="3" placeholder='Paste agent-manifest.json'></textarea>
@@ -99,6 +113,9 @@
 
       <div id="fetch-banner" class="notice-banner hidden" role="status"></div>
 
+      <div class="filter-row" style="justify-content:flex-end;margin:-6px 0 10px;">
+        <button id="btn-copy-share-tech" type="button" class="btn btn-sm">Copy Share Link</button>
+      </div>
       <section class="kpi-strip" aria-label="Audit Summary Metrics">
         <div class="kpi"><div class="kpi-label">Score / Grade</div><div id="kpi-score" class="kpi-value">--</div></div>
         <div class="kpi kpi-critical"><div class="kpi-label">Critical</div><div id="kpi-critical" class="kpi-value">0</div></div>
@@ -140,6 +157,21 @@
             <span id="findings-target" class="muted"></span>
           </div>
           <div id="findings-list"><p class="muted">Click <strong>Audit Self</strong> or load a site/demo peer above to begin.</p></div>
+          <div id="peer-chain-panel" class="sig-card hidden" style="margin-top:14px;">
+            <div class="sig-card-head">
+              <strong>Supply-Chain / Linked Peers (2-Hop)</strong>
+              <span id="peer-chain-badge" class="pill pill-unsigned">Not checked</span>
+            </div>
+            <p id="peer-chain-reason" class="muted" style="margin:6px 0;"></p>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Peer Origin</th><th>Score</th><th>Ed25519</th><th>Redirect</th><th>Verdict</th></tr>
+                </thead>
+                <tbody id="peer-chain-body"></tbody>
+              </table>
+            </div>
+          </div>
           <div id="coverage-notes" class="node-detail muted"></div>
         </section>
 
@@ -213,6 +245,8 @@
             <button data-scenario="long_payload_140" type="button" class="btn">2. Hidden Payload &gt; 140 Chars</button>
             <button data-scenario="slow_peer_timeout" type="button" class="btn">3. Slow Peer Timeout</button>
             <button data-scenario="canary_key_leak" type="button" class="btn">4. BYOK Key Canary Leak</button>
+            <button id="btn-live-redirect-trap" type="button" class="btn btn-danger">Test Live 302 Redirect Trap</button>
+            <button id="btn-live-slow-peer" type="button" class="btn btn-accent">Test Live Slow Peer Timeout</button>
           </div>
           <pre id="sandbox-output" class="code-block">Choose a scenario above to execute it live.</pre>
 
@@ -244,8 +278,21 @@
             <button id="btn-copy-action" type="button" class="btn btn-sm">Copy Action</button>
           </div>
           <div class="ci-snippet">
-            <code id="badge-snippet">![AgentGuard](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fagentguard-pink.vercel.app%2F)</code>
+            <code id="badge-snippet">[![AgentGuard Security Score](https://agentguard-pink.vercel.app/api/badge?url=https%3A%2F%2Fagentguard-pink.vercel.app%2F)](https://agentguard-pink.vercel.app/?url=https%3A%2F%2Fagentguard-pink.vercel.app%2F)</code>
             <button id="btn-copy-badge" type="button" class="btn btn-sm">Copy Badge</button>
+          </div>
+          <div class="sig-card" style="margin-bottom:12px;">
+            <div class="sig-card-head">
+              <strong>Developer Endpoints (Stateless, Read-Only)</strong>
+              <button id="btn-copy-mcp" type="button" class="btn btn-sm">Copy MCP curl</button>
+            </div>
+            <div class="endpoint-list muted">
+              <code>GET /api/audit?url=&lt;https&gt;&amp;depth=2</code>
+              <code>GET|POST /api/compare</code>
+              <code>GET /api/badge?url=&lt;https&gt;</code>
+              <code>GET|POST /api/mcp</code>
+              <code>GET /.well-known/agent-card.json</code>
+            </div>
           </div>
           <pre id="pack-content" class="code-block">Load or audit a site to generate its Hardening Pack.</pre>
         </section>
