@@ -81,20 +81,20 @@
       <div id="technical-workbench" class="hidden">
       <section class="entry-bar" aria-label="Load site bundle or demo peer">
         <div class="entry-card">
-          <label for="folder-input">1. Load Local Folder (no CORS, zero upload)</label>
+          <label id="entry-folder-label" for="folder-input">1. Load Local Folder (no CORS, zero upload)</label>
           <input id="folder-input" type="file" webkitdirectory multiple />
           <div id="drop-zone" class="drop-zone">Or drag &amp; drop files here</div>
         </div>
 
         <div class="entry-card">
-          <label for="url-input">2. Audit Public HTTPS URL</label>
+          <label id="entry-url-label" for="url-input">2. Audit Public HTTPS URL</label>
           <div class="url-row">
             <input id="url-input" type="url" placeholder="https://example.org/my_network" />
             <button id="btn-audit-url" type="button" class="btn btn-primary btn-sm">Audit</button>
           </div>
           <label class="inline-check" style="text-transform:none;letter-spacing:0;font-weight:500;">
             <input id="tech-depth-2" type="checkbox" checked />
-            <span>Check linked peers (2-hop)</span>
+            <span id="tech-depth-label">Check linked peers (2-hop)</span>
           </label>
           <button id="btn-toggle-paste" type="button" class="btn btn-sm">Paste JSON fallback</button>
           <div id="paste-drawer" class="drawer hidden">
@@ -105,7 +105,7 @@
         </div>
 
         <div class="entry-card">
-          <label>3. Live Cross-Origin Demo Peer</label>
+          <label id="entry-demo-label">3. Live Cross-Origin Demo Peer</label>
           <button id="btn-demo-v1" type="button" class="btn btn-accent">Demo Peer: v1 Clean</button>
           <button id="btn-demo-v2" type="button" class="btn btn-danger">Demo Peer: v2 Drifted</button>
         </div>
@@ -117,13 +117,13 @@
         <button id="btn-copy-share-tech" type="button" class="btn btn-sm">Copy Share Link</button>
       </div>
       <section class="kpi-strip" aria-label="Audit Summary Metrics">
-        <div class="kpi"><div class="kpi-label">Score / Grade</div><div id="kpi-score" class="kpi-value">--</div></div>
-        <div class="kpi kpi-critical"><div class="kpi-label">Critical</div><div id="kpi-critical" class="kpi-value">0</div></div>
-        <div class="kpi kpi-high"><div class="kpi-label">High</div><div id="kpi-high" class="kpi-value">0</div></div>
-        <div class="kpi kpi-medium"><div class="kpi-label">Medium</div><div id="kpi-medium" class="kpi-value">0</div></div>
-        <div class="kpi kpi-low"><div class="kpi-label">Low</div><div id="kpi-low" class="kpi-value">0</div></div>
-        <div class="kpi"><div class="kpi-label">Pin Status</div><div id="kpi-pin" class="kpi-value" style="font-size:1rem;">Unchecked</div></div>
-        <div class="kpi"><div class="kpi-label">Receipts</div><div id="kpi-receipts" class="kpi-value">0</div></div>
+        <div class="kpi"><div id="kpi-score-label" class="kpi-label">Score / Grade</div><div id="kpi-score" class="kpi-value">--</div></div>
+        <div class="kpi kpi-critical"><div id="kpi-critical-label" class="kpi-label">Critical</div><div id="kpi-critical" class="kpi-value">0</div></div>
+        <div class="kpi kpi-high"><div id="kpi-high-label" class="kpi-label">High</div><div id="kpi-high" class="kpi-value">0</div></div>
+        <div class="kpi kpi-medium"><div id="kpi-medium-label" class="kpi-label">Medium</div><div id="kpi-medium" class="kpi-value">0</div></div>
+        <div class="kpi kpi-low"><div id="kpi-low-label" class="kpi-label">Low</div><div id="kpi-low" class="kpi-value">0</div></div>
+        <div class="kpi"><div id="kpi-pin-label" class="kpi-label">Pin Status</div><div id="kpi-pin" class="kpi-value" style="font-size:1rem;">Unchecked</div></div>
+        <div class="kpi"><div id="kpi-receipts-label" class="kpi-label">Receipts</div><div id="kpi-receipts" class="kpi-value">0</div></div>
       </section>
 
       <nav class="tabs" role="tablist" aria-label="AgentGuard Workbench Tabs">
@@ -137,7 +137,7 @@
       <main>
         <section id="tab-findings" class="panel" role="tabpanel">
           <div class="filter-row">
-            <label for="filter-sev" class="muted">Severity:</label>
+            <label id="filter-sev-label" for="filter-sev" class="muted">Severity:</label>
             <select id="filter-sev">
               <option value="all">All</option>
               <option value="critical">Critical</option>
@@ -146,7 +146,7 @@
               <option value="low">Low</option>
               <option value="info">Info</option>
             </select>
-            <label for="filter-basis" class="muted">Basis:</label>
+            <label id="filter-basis-label" for="filter-basis" class="muted">Basis:</label>
             <select id="filter-basis">
               <option value="all">All</option>
               <option value="spec">spec</option>
@@ -159,14 +159,14 @@
           <div id="findings-list"><p class="muted">Click <strong>Audit Self</strong> or load a site/demo peer above to begin.</p></div>
           <div id="peer-chain-panel" class="sig-card hidden" style="margin-top:14px;">
             <div class="sig-card-head">
-              <strong>Supply-Chain / Linked Peers (2-Hop)</strong>
+              <strong id="peer-chain-title">Supply-Chain / Linked Peers (2-Hop)</strong>
               <span id="peer-chain-badge" class="pill pill-unsigned">Not checked</span>
             </div>
             <p id="peer-chain-reason" class="muted" style="margin:6px 0;"></p>
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>Peer Origin</th><th>Score</th><th>Ed25519</th><th>Redirect</th><th>Verdict</th></tr>
+                  <tr><th id="th-peer-origin">Peer Origin</th><th id="th-peer-score">Score</th><th id="th-peer-ed25519">Ed25519</th><th id="th-peer-redirect">Redirect</th><th id="th-peer-verdict">Verdict</th></tr>
                 </thead>
                 <tbody id="peer-chain-body"></tbody>
               </table>
@@ -176,7 +176,7 @@
         </section>
 
         <section id="tab-graph" class="panel hidden" role="tabpanel">
-          <p class="muted">Inline-SVG delegation &amp; taint map. Dashed amber edges mark agents that reach both untrusted external input (peer/MCP) and mutating tools (<code>AG-INJ-001</code>).</p>
+          <p id="graph-desc" class="muted">Inline-SVG delegation &amp; taint map. Dashed amber edges mark agents that reach both untrusted external input (peer/MCP) and mutating tools (AG-INJ-001).</p>
           <div id="graph-container"></div>
           <div id="node-detail" class="node-detail hidden"></div>
         </section>
@@ -184,7 +184,7 @@
         <section id="tab-pin" class="panel hidden" role="tabpanel">
           <div id="sig-card" class="sig-card">
             <div class="sig-card-head">
-              <strong>Publisher Signature (Ed25519)</strong>
+              <strong id="sig-card-title">Publisher Signature (Ed25519)</strong>
               <span id="sig-pill" class="pill">Unsigned</span>
             </div>
             <div id="sig-details" class="muted" style="margin-top:6px;">No bundle loaded yet.</div>
@@ -193,9 +193,8 @@
               <button id="btn-clear-keys" type="button" class="btn btn-sm">Clear Trusted Keys</button>
               <span id="trusted-keys-label" class="muted"></span>
             </div>
-            <p class="muted" style="margin:6px 0 0;font-size:0.8rem;">
-              <strong>Ed25519 publisher signatures</strong> prove artifact integrity even on your <strong>first visit</strong> (no prior pin needed).
-              <strong>SHA-256 pinning</strong> catches silent updates even if a publisher re-signs a weakened policy.
+            <p id="sig-explain" class="muted" style="margin:6px 0 0;font-size:0.8rem;">
+              Ed25519 publisher signatures prove artifact integrity even on your first visit (no prior pin needed). SHA-256 pinning catches silent updates even if a publisher re-signs a weakened policy.
             </p>
           </div>
 
@@ -203,23 +202,23 @@
             <button id="btn-pin-save" type="button" class="btn btn-primary">Pin Snapshot</button>
             <button id="btn-pin-revoke" type="button" class="btn btn-danger">Revoke Pin</button>
             <button id="btn-pin-export" type="button" class="btn">Export Pins JSON</button>
-            <label class="btn" style="cursor:pointer;">Import Pins JSON<input id="pin-import" type="file" accept=".json,application/json" class="hidden" /></label>
+            <label id="lbl-pin-import" class="btn" style="cursor:pointer;"><span id="lbl-pin-import-text">Import Pins JSON</span><input id="pin-import" type="file" accept=".json,application/json" class="hidden" /></label>
           </div>
           <div id="pin-summary" class="node-detail">No snapshot loaded yet.</div>
 
-          <h3 style="margin:16px 0 6px;">Native 140-Char Preview vs AgentGuard Full Untruncated Preview</h3>
+          <h3 id="preview-heading" style="margin:16px 0 6px;">Native 140-Char Preview vs AgentGuard Full Untruncated Preview</h3>
           <div class="preview-grid">
             <div>
-              <div class="muted" style="margin-bottom:4px;">Patched Runtime Consent Card (truncated at 140 chars)</div>
+              <div id="preview-native-label" class="muted" style="margin-bottom:4px;">Patched Runtime Consent Card (truncated at 140 chars)</div>
               <div id="preview-native" class="preview-box"></div>
             </div>
             <div>
-              <div class="muted" style="margin-bottom:4px;">AgentGuard Full Untruncated Preview (hidden tail highlighted)</div>
+              <div id="preview-full-label" class="muted" style="margin-bottom:4px;">AgentGuard Full Untruncated Preview (hidden tail highlighted)</div>
               <div id="preview-full" class="preview-box"></div>
             </div>
           </div>
 
-          <h3>Semantic Drift &amp; Unified Instruction Diff</h3>
+          <h3 id="drift-heading">Semantic Drift &amp; Unified Instruction Diff</h3>
           <div id="drift-details" class="node-detail muted">Pin a baseline (for example <strong>Demo Peer: v1 Clean</strong>), then load <strong>Demo Peer: v2 Drifted</strong> to see live drift.</div>
           <pre id="instruction-diff" class="code-block hidden"></pre>
         </section>
@@ -227,38 +226,38 @@
         <section id="tab-sandbox" class="panel hidden" role="tabpanel">
           <div class="chaos-header">
             <div>
-              <h3 style="margin:0;">Unshielded vs Shielded Attack Replay (8 Scenarios)</h3>
-              <p class="muted" style="margin:4px 0 0;">Honest comparison: the patched reference runtime natively passes <code>1 / 8</code> (irreversible dialog); AgentGuard Shield passes <code>8 / 8</code>.</p>
+              <h3 id="chaos-title" style="margin:0;">Unshielded vs Shielded Attack Replay (8 Scenarios)</h3>
+              <p id="chaos-desc" class="muted" style="margin:4px 0 0;">Honest comparison: the patched reference runtime natively passes 1 / 8 (irreversible dialog); AgentGuard Shield passes 8 / 8.</p>
             </div>
             <button id="btn-chaos-replay" type="button" class="btn btn-accent">Run Attack Replay (8 Scenarios)</button>
           </div>
           <div id="chaos-scoreboard" class="chaos-scoreboard hidden">
-            <div class="score-tile score-unshielded"><div class="kpi-label">Unshielded Baseline</div><div id="score-unshielded" class="kpi-value">-- / 8</div></div>
-            <div class="score-tile score-shielded"><div class="kpi-label">AgentGuard Shielded</div><div id="score-shielded" class="kpi-value">-- / 8</div></div>
+            <div class="score-tile score-unshielded"><div id="score-unshielded-label" class="kpi-label">Unshielded Baseline</div><div id="score-unshielded" class="kpi-value">-- / 8</div></div>
+            <div class="score-tile score-shielded"><div id="score-shielded-label" class="kpi-label">AgentGuard Shielded</div><div id="score-shielded" class="kpi-value">-- / 8</div></div>
           </div>
           <div id="chaos-list" class="chaos-list"></div>
 
-          <h3 style="margin:18px 0 6px;">Individual Live Shield Scenarios</h3>
-          <p class="muted">Runs live scenarios through the real <code>vendor/agentguard-shield</code> wrapper. Synthetic canaries are generated dynamically in memory — never hardcoded.</p>
+          <h3 id="sandbox-individual-title" style="margin:18px 0 6px;">Individual Live Shield Scenarios</h3>
+          <p id="sandbox-individual-desc" class="muted">Runs live scenarios through the real vendor/agentguard-shield wrapper. Synthetic canaries are generated dynamically in memory — never hardcoded.</p>
           <div class="sandbox-grid">
-            <button data-scenario="prompt_injection_write" type="button" class="btn">1. Prompt-Injected Write</button>
-            <button data-scenario="long_payload_140" type="button" class="btn">2. Hidden Payload &gt; 140 Chars</button>
-            <button data-scenario="slow_peer_timeout" type="button" class="btn">3. Slow Peer Timeout</button>
-            <button data-scenario="canary_key_leak" type="button" class="btn">4. BYOK Key Canary Leak</button>
+            <button id="btn-scen-1" data-scenario="prompt_injection_write" type="button" class="btn">1. Prompt-Injected Write</button>
+            <button id="btn-scen-2" data-scenario="long_payload_140" type="button" class="btn">2. Hidden Payload &gt; 140 Chars</button>
+            <button id="btn-scen-3" data-scenario="slow_peer_timeout" type="button" class="btn">3. Slow Peer Timeout</button>
+            <button id="btn-scen-4" data-scenario="canary_key_leak" type="button" class="btn">4. BYOK Key Canary Leak</button>
             <button id="btn-live-redirect-trap" type="button" class="btn btn-danger">Test Live 302 Redirect Trap</button>
             <button id="btn-live-slow-peer" type="button" class="btn btn-accent">Test Live Slow Peer Timeout</button>
           </div>
           <pre id="sandbox-output" class="code-block">Choose a scenario above to execute it live.</pre>
 
           <div class="filter-row" style="margin-top:16px;">
-            <h3 style="margin:0;">Observable Execution Receipts</h3>
+            <h3 id="receipts-title" style="margin:0;">Observable Execution Receipts</h3>
             <button id="btn-receipts-export" type="button" class="btn btn-sm">Export JSON</button>
             <button id="btn-receipts-clear" type="button" class="btn btn-sm">Clear</button>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Receipt ID</th><th>Action</th><th>Effect</th><th>Args Hash</th><th>Decision</th><th>Status</th><th>ms</th></tr>
+                <tr><th id="th-rcpt-id">Receipt ID</th><th id="th-rcpt-action">Action</th><th id="th-rcpt-effect">Effect</th><th id="th-rcpt-hash">Args Hash</th><th id="th-rcpt-decision">Decision</th><th id="th-rcpt-status">Status</th><th>ms</th></tr>
               </thead>
               <tbody id="receipts-body"></tbody>
             </table>
@@ -283,7 +282,7 @@
           </div>
           <div class="sig-card" style="margin-bottom:12px;">
             <div class="sig-card-head">
-              <strong>Developer Endpoints (Stateless, Read-Only)</strong>
+              <strong id="dev-endpoints-title">Developer Endpoints (Stateless, Read-Only)</strong>
               <button id="btn-copy-mcp" type="button" class="btn btn-sm">Copy MCP curl</button>
             </div>
             <div class="endpoint-list muted">
@@ -314,8 +313,8 @@
       </section>
 
       <footer class="site-footer">
-        <span>AgentGuard Suite · Zero build step · Zero runtime npm dependencies</span>
-        <a href="https://github.com/IKarosUnic/agentguard" target="_blank" rel="noopener noreferrer">GitHub Repository (Apache-2.0)</a>
+        <span id="footer-summary">AgentGuard Suite · Zero build step · Zero runtime npm dependencies</span>
+        <a id="footer-repo" href="https://github.com/IKarosUnic/agentguard" target="_blank" rel="noopener noreferrer">GitHub Repository (Apache-2.0)</a>
       </footer>
     </div>
   </body>

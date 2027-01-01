@@ -63,12 +63,13 @@ function renderOversizedPreview() {
 }
 
 function renderFindings(state) {
+  const t = STRINGS[currentLang];
   const listEl = document.querySelector("#findings-list");
   const notesEl = document.querySelector("#coverage-notes");
   const targetEl = document.querySelector("#findings-target");
   if (!state.audit) return;
 
-  targetEl.textContent = `Target: ${state.label}`;
+  targetEl.textContent = `${t.targetPrefix} ${state.label}`;
   const sevFilter = document.querySelector("#filter-sev").value;
   const basisFilter = document.querySelector("#filter-basis").value;
   const filtered = state.audit.findings.filter(
@@ -76,7 +77,7 @@ function renderFindings(state) {
   );
 
   if (filtered.length === 0) {
-    listEl.replaceChildren(el("p", { className: "muted", textContent: "No findings match the active filters." }));
+    listEl.replaceChildren(el("p", { className: "muted", textContent: t.noFindingsMatch }));
   } else {
     listEl.replaceChildren(
       ...filtered.map((f) => {
@@ -86,13 +87,13 @@ function renderFindings(state) {
           el("span", { className: "pill", textContent: f.basis }),
           el("span", { className: "muted", textContent: f.specRef }),
         ]);
-        const loc = el("div", { className: "muted", textContent: `Location: ${f.location}${f.evidence ? ` · Evidence: ${f.evidence}` : ""}` });
+        const loc = el("div", { className: "muted", textContent: `${t.locationPrefix} ${f.location}${f.evidence ? ` · ${t.evidencePrefix} ${f.evidence}` : ""}` });
         const msg = el("p", { style: "margin:6px 0;", textContent: f.message });
-        const rem = el("p", { className: "finding-fix", textContent: `Fix: ${f.remediation}` });
+        const rem = el("p", { className: "finding-fix", textContent: `${t.fixPrefix} ${f.remediation}` });
         const copyBtn = el("button", {
           type: "button",
           className: "btn btn-sm",
-          textContent: "Copy fix",
+          textContent: t.copyFixBtn,
           onClick: () => navigator.clipboard?.writeText(`${f.id} (${f.location}): ${f.remediation}`),
         });
         return el("article", { className: `finding-card sev-${f.severity}` }, [header, loc, msg, rem, copyBtn]);
@@ -101,7 +102,7 @@ function renderFindings(state) {
   }
 
   notesEl.replaceChildren(
-    el("strong", { textContent: "Static Coverage Limits: " }),
+    el("strong", { textContent: t.coverageLimitsLabel }),
     document.createTextNode((state.audit.summary.coverageNotes || []).join(" "))
   );
 
@@ -109,6 +110,7 @@ function renderFindings(state) {
 }
 
 function renderPeerChainPanel(state) {
+  const t = STRINGS[currentLang];
   const panel = document.querySelector("#peer-chain-panel");
   const badge = document.querySelector("#peer-chain-badge");
   const reason = document.querySelector("#peer-chain-reason");
@@ -124,16 +126,16 @@ function renderPeerChainPanel(state) {
   panel.classList.remove("hidden");
   if (state.transitiveRisk) {
     badge.className = "pill pill-critical";
-    badge.textContent = "Transitive Risk";
-    reason.textContent = state.transitiveRiskReason || "A linked peer presents supply-chain risk.";
+    badge.textContent = t.peerBadgeTransitive;
+    reason.textContent = state.transitiveRiskReason || t.peerRiskDefaultMsg;
   } else if (peers.some((p) => p.verdict === "caution")) {
     badge.className = "pill pill-medium";
-    badge.textContent = "Caution";
-    reason.textContent = "One or more linked peers were unreachable or returned high findings.";
+    badge.textContent = t.peerBadgeCaution;
+    reason.textContent = t.peerCautionMsg;
   } else {
     badge.className = "pill pill-pass";
-    badge.textContent = "Clean";
-    reason.textContent = `All ${peers.length} linked peer(s) audited with zero critical risks.`;
+    badge.textContent = t.peerBadgeClean;
+    reason.textContent = t.peerAllCleanMsg.replace("{n}", String(peers.length));
   }
 
   body.replaceChildren(
@@ -142,7 +144,7 @@ function renderPeerChainPanel(state) {
         el("td", { textContent: p.origin || p.networkUrl || "(unknown)" }),
         el("td", { textContent: p.score !== null && p.score !== undefined ? `${p.score} (${p.grade})` : "--" }),
         el("td", { textContent: p.ed25519Status || "unsigned" }),
-        el("td", { textContent: p.redirectedCrossOrigin ? "302 BLOCKED" : "No" }),
+        el("td", { textContent: p.redirectedCrossOrigin ? t.redirectBlocked : t.redirectNo }),
         el("td", {}, [
           el("span", {
             className: `pill ${p.verdict === "block" ? "pill-critical" : p.verdict === "caution" ? "pill-medium" : "pill-pass"}`,
@@ -155,6 +157,7 @@ function renderPeerChainPanel(state) {
 }
 
 function renderSignatureCard(state) {
+  const t = STRINGS[currentLang];
   const pill = document.querySelector("#sig-pill");
   const details = document.querySelector("#sig-details");
   const trustLabel = document.querySelector("#trusted-keys-label");
@@ -163,29 +166,29 @@ function renderSignatureCard(state) {
   const sig = state.signature;
   if (trustLabel) {
     trustLabel.textContent = state.trustedKeys?.length
-      ? `Trusted keys: ${state.trustedKeys.join(", ")}`
-      : "No pinned signing keys yet.";
+      ? `${t.trustedKeysPrefix} ${state.trustedKeys.join(", ")}`
+      : t.noPinnedKeys;
   }
   if (!sig) {
     pill.className = "pill pill-unsigned";
-    pill.textContent = "Unsigned";
-    details.textContent = "No bundle loaded yet.";
+    pill.textContent = t.sigUnsigned;
+    details.textContent = t.noSnapshot;
     return;
   }
 
-  let label = "Unsigned";
+  let label = t.sigUnsigned;
   let pillCls = "pill pill-unsigned";
   if (sig.status === "valid") {
-    label = "Valid Ed25519";
+    label = t.sigValid;
     pillCls = "pill pill-pass";
   } else if (sig.status === "key_rotated") {
-    label = "Key Rotated";
+    label = t.sigRotated;
     pillCls = "pill pill-rotated";
   } else if (sig.status === "unsupported_runtime") {
-    label = "Unsupported Runtime";
+    label = t.sigUnsupported;
     pillCls = "pill pill-unsigned";
   } else if (sig.status !== "unsigned") {
-    label = `Tampered / ${sig.status}`;
+    label = `${t.sigTamperedPrefix}${sig.status}`;
     pillCls = "pill pill-critical";
   }
   pill.className = pillCls;
@@ -200,6 +203,7 @@ function renderSignatureCard(state) {
 }
 
 function renderChaosReplay(state) {
+  const t = STRINGS[currentLang];
   const board = document.querySelector("#chaos-scoreboard");
   const listEl = document.querySelector("#chaos-list");
   if (!board || !listEl) return;
@@ -222,11 +226,11 @@ function renderChaosReplay(state) {
         ]),
         el("div", { className: "chaos-cols" }, [
           el("div", {}, [
-            el("span", { className: `pill ${s.unshielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.unshielded.passed ? "Unshielded PASS" : "Unshielded FAIL" }),
+            el("span", { className: `pill ${s.unshielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.unshielded.passed ? t.unshieldedPass : t.unshieldedFail }),
             el("div", { className: "muted", style: "margin-top:4px;", textContent: s.unshielded.detail }),
           ]),
           el("div", {}, [
-            el("span", { className: `pill ${s.shielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.shielded.passed ? "Shielded PASS" : "Shielded FAIL" }),
+            el("span", { className: `pill ${s.shielded.passed ? "pill-pass" : "pill-critical"}`, textContent: s.shielded.passed ? t.shieldedPass : t.shieldedFail }),
             el("div", { className: "muted", style: "margin-top:4px;", textContent: s.shielded.detail }),
           ]),
         ]),
@@ -377,15 +381,21 @@ function applyViewMode() {
 
 function applyLanguage() {
   const t = STRINGS[currentLang];
+  document.documentElement.setAttribute("lang", currentLang);
   const setText = (sel, val) => { const n = document.querySelector(sel); if (n) n.textContent = val; };
+  const setAttr = (sel, attr, val) => { const n = document.querySelector(sel); if (n) n.setAttribute(attr, val); };
+
+  // Header & toggles
   setText("#brand-subtitle", t.brandSubtitle);
   setText("#btn-mode-simple", t.modeSimple);
   setText("#btn-mode-tech", t.modeTech);
+  setText("#btn-audit-self", t.auditSelf);
   setText("#link-jump-assistant", t.jumpAssistant);
+
+  // Simple View
   setText("#simple-heading", t.heroTitle);
   setText("#simple-subtitle", t.heroSubtitle);
-  const urlIn = document.querySelector("#simple-url-input");
-  if (urlIn) urlIn.setAttribute("placeholder", t.urlPlaceholder);
+  setAttr("#simple-url-input", "placeholder", t.urlPlaceholder);
   setText("#btn-simple-check", t.checkBtn);
   setText("#chip-self", t.chipSelf);
   setText("#chip-safe", t.chipSafe);
@@ -398,11 +408,117 @@ function applyLanguage() {
   setText("#btn-copy-share-simple", t.copyShare);
   setText("#btn-copy-share-tech", t.copyShare);
   setText("#btn-open-tech", t.openTechBtn);
+
+  // Technical Entry Bar
+  setText("#entry-folder-label", t.entryFolderLabel);
+  setText("#drop-zone", t.dropZoneText);
+  setText("#entry-url-label", t.entryUrlLabel);
+  setText("#btn-audit-url", t.auditBtn);
+  setText("#tech-depth-label", t.checkPeersToggle);
+  setText("#btn-toggle-paste", t.togglePasteBtn);
+  setText("#btn-audit-paste", t.auditPasteBtn);
+  setAttr("#paste-manifest", "placeholder", t.pasteManifestPlaceholder);
+  setAttr("#paste-network", "placeholder", t.pasteNetworkPlaceholder);
+  setText("#entry-demo-label", t.entryDemoLabel);
+  setText("#btn-demo-v1", t.demoV1Btn);
+  setText("#btn-demo-v2", t.demoV2Btn);
+
+  // KPI Strip
+  setText("#kpi-score-label", t.kpiScoreLabel);
+  setText("#kpi-critical-label", t.kpiCriticalLabel);
+  setText("#kpi-high-label", t.kpiHighLabel);
+  setText("#kpi-medium-label", t.kpiMediumLabel);
+  setText("#kpi-low-label", t.kpiLowLabel);
+  setText("#kpi-pin-label", t.kpiPinLabel);
+  setText("#kpi-receipts-label", t.kpiReceiptsLabel);
+
+  // Tabs
+  setText('.tab-btn[data-tab="findings"]', t.tabFindings);
+  setText('.tab-btn[data-tab="graph"]', t.tabGraph);
+  setText('.tab-btn[data-tab="pin"]', t.tabPin);
+  setText('.tab-btn[data-tab="sandbox"]', t.tabSandbox);
+  setText('.tab-btn[data-tab="hardening"]', t.tabHardening);
+
+  // Findings filters & peer chain headers
+  setText("#filter-sev-label", t.filterSeverityLabel);
+  setText("#filter-basis-label", t.filterBasisLabel);
+  setText('#filter-sev option[value="all"]', t.filterAll);
+  setText('#filter-sev option[value="critical"]', t.sevCritical);
+  setText('#filter-sev option[value="high"]', t.sevHigh);
+  setText('#filter-sev option[value="medium"]', t.sevMedium);
+  setText('#filter-sev option[value="low"]', t.sevLow);
+  setText('#filter-sev option[value="info"]', t.sevInfo);
+  setText('#filter-basis option[value="all"]', t.filterAll);
+  setText("#peer-chain-title", t.peerPanelTitle);
+  setText("#th-peer-origin", t.thPeerOrigin);
+  setText("#th-peer-score", t.thScore);
+  setText("#th-peer-ed25519", t.thEd25519);
+  setText("#th-peer-redirect", t.thRedirect);
+  setText("#th-peer-verdict", t.thVerdict);
+
+  // Graph
+  setText("#graph-desc", t.graphDesc);
+
+  // Pin & Drift Diff
+  setText("#sig-card-title", t.sigCardTitle);
+  setText("#btn-trust-key", t.trustKeyBtn);
+  setText("#btn-clear-keys", t.clearKeysBtn);
+  setText("#sig-explain", t.sigExplain);
+  setText("#btn-pin-save", t.pinSaveBtn);
+  setText("#btn-pin-revoke", t.pinRevokeBtn);
+  setText("#btn-pin-export", t.pinExportBtn);
+  setText("#lbl-pin-import-text", t.pinImportBtn);
+  setText("#preview-heading", t.previewHeading);
+  setText("#preview-native-label", t.previewNativeLabel);
+  setText("#preview-full-label", t.previewFullLabel);
+  setText("#drift-heading", t.driftHeading);
+
+  // Sandbox
+  setText("#chaos-title", t.chaosTitle);
+  setText("#chaos-desc", t.chaosDesc);
+  setText("#btn-chaos-replay", t.chaosRunBtn);
+  setText("#score-unshielded-label", t.scoreUnshieldedLabel);
+  setText("#score-shielded-label", t.scoreShieldedLabel);
+  setText("#sandbox-individual-title", t.sandboxIndividualTitle);
+  setText("#sandbox-individual-desc", t.sandboxIndividualDesc);
+  setText("#btn-scen-1", t.scenario1);
+  setText("#btn-scen-2", t.scenario2);
+  setText("#btn-scen-3", t.scenario3);
+  setText("#btn-scen-4", t.scenario4);
+  setText("#btn-live-redirect-trap", t.chipRedirectTrap);
+  setText("#btn-live-slow-peer", t.chipSlowPeer);
+  setText("#receipts-title", t.receiptsTitle);
+  setText("#btn-receipts-export", t.receiptsExportBtn);
+  setText("#btn-receipts-clear", t.receiptsClearBtn);
+  setText("#th-rcpt-id", t.thReceiptId);
+  setText("#th-rcpt-action", t.thAction);
+  setText("#th-rcpt-effect", t.thEffect);
+  setText("#th-rcpt-hash", t.thArgsHash);
+  setText("#th-rcpt-decision", t.thDecision);
+  setText("#th-rcpt-status", t.thStatus);
+
+  // Hardening Pack
+  setText("#btn-pack-copy", t.packCopyBtn);
+  setText("#btn-pack-download", t.packDownloadBtn);
+  setText("#btn-pack-download-all", t.packDownloadAllBtn);
+  setText("#btn-export-sarif", t.packSarifBtn);
+  setText("#btn-copy-action", t.copyActionBtn);
+  setText("#btn-copy-badge", t.copyBadgeBtn);
+  setText("#dev-endpoints-title", t.devEndpointsTitle);
+  setText("#btn-copy-mcp", t.copyMcpBtn);
+
+  // Assistant & Footer
   setText("#assistant-heading", t.assistantTitle);
   setText("#assistant-desc", t.assistantDesc);
+  setText("#footer-summary", t.footerSummary);
+  setText("#footer-repo", t.footerRepo);
+
   document.querySelector("#btn-lang-en")?.setAttribute("aria-pressed", String(currentLang === "en"));
   document.querySelector("#btn-lang-es")?.setAttribute("aria-pressed", String(currentLang === "es"));
-  renderSimpleView(App.page.getViewState());
+
+  // Re-render all dynamic panels in the newly selected language
+  const st = App.page.getViewState();
+  renderAll(st);
 }
 
 function renderSimpleView(state) {
@@ -440,7 +556,8 @@ function renderSimpleView(state) {
   }
   if (state.lastSandboxResult?.scenario === "live_slow_peer_timeout") {
     const s = state.lastSandboxResult;
-    replayEl.textContent = `Live slow peer timeout: cancelled at ${s.elapsedMs}ms (timeout ${s.timeoutMs}ms), unknownOutcome=${s.unknownOutcome}, retries=${s.retries}.`;
+    const t = STRINGS[currentLang];
+    replayEl.textContent = `${t.liveTimeoutPrefix}: ${t.liveTimeoutCancelled} ${s.elapsedMs}ms (timeout ${s.timeoutMs}ms), unknownOutcome=${s.unknownOutcome}, retries=${s.retries}.`;
     replayEl.classList.remove("hidden");
   } else if (v.replaySummary) {
     replayEl.textContent = v.replaySummary;
@@ -468,7 +585,7 @@ function renderAll(state) {
   document.querySelector("#kpi-high").textContent = String(state.audit?.summary.counts.high || 0);
   document.querySelector("#kpi-medium").textContent = String(state.audit?.summary.counts.medium || 0);
   document.querySelector("#kpi-low").textContent = String(state.audit?.summary.counts.low || 0);
-  document.querySelector("#kpi-pin").textContent = state.diff?.status || "Unchecked";
+  document.querySelector("#kpi-pin").textContent = state.diff?.status || STRINGS[currentLang].unchecked;
   document.querySelector("#kpi-receipts").textContent = String(state.receipts.length);
 
   renderFindings(state);

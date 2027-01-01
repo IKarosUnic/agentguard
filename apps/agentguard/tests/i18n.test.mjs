@@ -41,6 +41,19 @@ test('buildSimpleVerdict translates safe, caution, and danger verdicts in EN and
   assert.match(danger.bullets[0], /Alerta de alteración/);
 });
 
+test('STRINGS.en and STRINGS.es have exact key parity with non-empty values', () => {
+  const enKeys = Object.keys(STRINGS.en).sort();
+  const esKeys = Object.keys(STRINGS.es).sort();
+  assert.deepEqual(esKeys, enKeys);
+  assert.ok(enKeys.length >= 100, `Expected full UI dictionary, got ${enKeys.length} keys`);
+  for (const k of enKeys) {
+    assert.equal(typeof STRINGS.en[k], 'string');
+    assert.equal(typeof STRINGS.es[k], 'string');
+    assert.ok(STRINGS.en[k].trim().length > 0, `Empty EN string for ${k}`);
+    assert.ok(STRINGS.es[k].trim().length > 0, `Empty ES string for ${k}`);
+  }
+});
+
 test('resolveInitialLanguage defaults to English on fresh visits and respects saved ES', () => {
   assert.equal(resolveInitialLanguage(null), 'en');
   assert.equal(resolveInitialLanguage(undefined), 'en');
