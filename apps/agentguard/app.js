@@ -597,8 +597,10 @@ function renderAll(state) {
       (node) => {
         const detail = document.querySelector("#node-detail");
         detail.classList.remove("hidden");
-        detail.textContent = `Node: ${node.id} · Kind: ${node.kind}${node.effect ? ` · Effect: ${node.effect}` : ""}${node.file ? ` · File: ${node.file}` : ""}`;
-      }
+        const t = STRINGS[currentLang];
+        detail.textContent = `${node.id} · ${node.kind}${node.effect ? ` (${node.effect})` : ""}${node.file ? ` · ${t.locationPrefix} ${node.file}` : ""}`;
+      },
+      currentLang
     );
   }
   renderPinTab(state);

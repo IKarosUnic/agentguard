@@ -1,7 +1,39 @@
-// Pure inline-SVG DAG / Agent Graph renderer with taint-path highlighting.
+// Pure inline-SVG DAG / Agent Graph renderer with taint-path highlighting,
+// vertically centered columns, smooth Bézier edges, legend, and EN/ES labels.
 // Zero external dependencies, zero innerHTML string concatenation of untrusted text.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+
+const GRAPH_LABELS = {
+  en: {
+    ariaLabel: "Agent delegation, tool, and prompt-injection taint graph",
+    empty: "No agent graph nodes found in the loaded bundle.",
+    cols: ["Front Agent", "Specialists", "External (Untrusted)", "Actions / Tools"],
+    legend: [
+      { color: "#0f4c5c", label: "Front Agent" },
+      { color: "#334155", label: "Specialist" },
+      { color: "#1e3a5f", label: "Peer / MCP" },
+      { color: "#166534", label: "read" },
+      { color: "#b45309", label: "write" },
+      { color: "#991b1b", label: "irreversible" },
+      { color: "#d97706", label: "AG-INJ-001 taint", dashed: true },
+    ],
+  },
+  es: {
+    ariaLabel: "Grafo de delegación de agentes, herramientas y propagación de prompt-injection",
+    empty: "No se encontraron nodos de agentes en el paquete cargado.",
+    cols: ["Agente Principal", "Especialistas", "Externo (No confiable)", "Acciones / Herramientas"],
+    legend: [
+      { color: "#0f4c5c", label: "Agente Principal" },
+      { color: "#334155", label: "Especialista" },
+      { color: "#1e3a5f", label: "Socio / MCP" },
+      { color: "#166534", label: "read" },
+      { color: "#b45309", label: "write" },
+      { color: "#991b1b", label: "irreversible" },
+      { color: "#d97706", label: "Riesgo AG-INJ-001", dashed: true },
+    ],
+  },
+};
 
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -34,15 +66,24 @@ function columnFor(node) {
   return 3;
 }
 
-export function renderAgentGraph(container, graph, findings = [], onSelectNode = null) {
+function shortNodeName(raw) {
+  const s = String(raw || "");
+  if (s.length <= 22) return s;
+  return `${s.slice(0, 21)}…`;
+}
+
+export function renderAgentGraph(container, graph, findings = [], onSelectNode = null, lang = "en") {
   container.replaceChildren();
+  const L = lang === "es" ? "es" : "en";
+  const copy = GRAPH_LABELS[L];
+
   const nodes = Array.isArray(graph?.nodes) ? graph.nodes.filter((n) => n.kind !== "toolbox_tool") : [];
   const edges = Array.isArray(graph?.edges) ? graph.edges : [];
 
   if (nodes.length === 0) {
     const empty = document.createElement("p");
     empty.className = "muted";
-    empty.textContent = "No agent graph nodes found in the loaded bundle.";
+    empty.textContent = copy.empty;
     container.append(empty);
     return;
   }
@@ -54,32 +95,53 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
       .filter(Boolean)
   );
 
+  /** @type {Array<Array<object>>} */
   const cols = [[], [], [], []];
   for (const n of nodes) {
     cols[columnFor(n)].push(n);
   }
 
-  const colX = [110, 320, 540, 770];
-  const nodePos = new Map();
-  let maxRows = 1;
-  for (const c of cols) {
-    if (c.length > maxRows) maxRows = c.length;
-  }
-  const height = Math.max(260, maxRows * 74 + 60);
-  const width = 900;
+  // Sort actions by effect severity (irreversible -> write -> read), then alphabetically
+  const effectOrder = { irreversible: 0, write: 1, read: 2 };
+  cols[3].sort((a, b) => {
+    const ea = effectOrder[a.effect] ?? 3;
+    const eb = effectOrder[b.effect] ?? 3;
+    if (ea !== eb) return ea - eb;
+    return String(a.id).localeCompare(String(b.id));
+  });
 
+  const width = 980;
+  const nodeW = 166;
+  const nodeH = 44;
+  const halfW = nodeW / 2;
+  const halfH = nodeH / 2;
+  const colX = [110, 345, 595, 860];
+  const headerY = 44;
+  const rowStep = 64;
+  const bottomPad = 28;
+
+  const maxRows = Math.max(1, ...cols.map((c) => c.length));
+  const bodyHeight = maxRows * rowStep;
+  const height = Math.max(240, headerY + bodyHeight + bottomPad);
+
+  // Vertically center each column cleanly around the same horizontal midline
+  const midY = headerY + bodyHeight / 2;
+  const nodePos = new Map();
+  const nodeCol = new Map();
   for (let c = 0; c < cols.length; c += 1) {
     const list = cols[c];
+    const colSpan = list.length * rowStep;
+    const startY = midY - colSpan / 2 + rowStep / 2;
     for (let r = 0; r < list.length; r += 1) {
-      const y = 50 + r * 70 + (maxRows - list.length) * 14;
-      nodePos.set(list[r].id, { x: colX[c], y });
+      nodePos.set(list[r].id, { x: colX[c], y: startY + r * rowStep });
+      nodeCol.set(list[r].id, c);
     }
   }
 
   const svg = svgEl("svg", {
     viewBox: `0 0 ${width} ${height}`,
     role: "img",
-    "aria-label": "Agent delegation, tool, and prompt-injection taint graph",
+    "aria-label": copy.ariaLabel,
     class: "ag-graph-svg",
   });
 
@@ -88,7 +150,7 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
     const marker = svgEl("marker", {
       id,
       viewBox: "0 0 10 10",
-      refX: 9,
+      refX: 8,
       refY: 5,
       markerWidth: 6,
       markerHeight: 6,
@@ -99,61 +161,150 @@ export function renderAgentGraph(container, graph, findings = [], onSelectNode =
   }
   svg.append(defs);
 
-  // Column labels
-  const labels = ["Front Agent", "Specialists", "External (Untrusted)", "Actions / Tools"];
-  labels.forEach((lbl, idx) => {
-    const t = svgEl("text", { x: colX[idx], y: 20, "text-anchor": "middle", fill: "#475569", "font-size": 11, "font-weight": 600 });
-    t.textContent = lbl;
-    svg.append(t);
+  // Subtle column guide bands + aligned headers
+  cols.forEach((list, idx) => {
+    const cx = colX[idx];
+    svg.append(
+      svgEl("rect", {
+        x: cx - halfW - 12,
+        y: 8,
+        width: nodeW + 24,
+        height: height - 16,
+        rx: 10,
+        fill: idx % 2 === 0 ? "#f1f5f9" : "#f8fafc",
+        "fill-opacity": 0.65,
+      })
+    );
+    const header = svgEl("text", {
+      x: cx,
+      y: 26,
+      "text-anchor": "middle",
+      fill: "#475569",
+      "font-size": 11.5,
+      "font-weight": 700,
+    });
+    header.textContent = `${copy.cols[idx]} (${list.length})`;
+    svg.append(header);
   });
 
-  // Edges
+  // Edges (smooth cubic Bézier paths; edges skipping columns arch gently to stay readable)
+  const edgesGroup = svgEl("g", { fill: "none" });
   for (const edge of edges) {
     const a = nodePos.get(edge.from);
     const b = nodePos.get(edge.to);
     if (!a || !b) continue;
+    const ca = nodeCol.get(edge.from) ?? 0;
+    const cb = nodeCol.get(edge.to) ?? 0;
+    const colGap = Math.abs(cb - ca);
+
+    const x1 = a.x + halfW;
+    const y1 = a.y;
+    const x2 = b.x - halfW;
+    const y2 = b.y;
+    const dx = Math.max(40, (x2 - x1) * 0.45);
+    // Gentle arc offset when skipping intermediate columns so lines don't cut across node centers
+    const arch = colGap >= 2 ? (y2 >= y1 ? 22 : -22) : 0;
+
+    const d = `M ${x1} ${y1} C ${x1 + dx} ${y1 + arch}, ${x2 - dx} ${y2 + arch}, ${x2} ${y2}`;
     const isTaintEdge =
       taintedAgents.has(edge.from) &&
       (edge.kind === "calls_peer" || edge.kind === "calls_mcp" || edge.kind === "calls_action");
-    const line = svgEl("line", {
-      x1: a.x + 76,
-      y1: a.y,
-      x2: b.x - 76,
-      y2: b.y,
-      stroke: isTaintEdge ? "#b45309" : "#94a3b8",
-      "stroke-width": isTaintEdge ? 2.5 : 1.5,
-      "stroke-dasharray": isTaintEdge ? "6 4" : "",
-      "marker-end": isTaintEdge ? "url(#arrow-taint)" : "url(#arrow-std)",
-    });
-    svg.append(line);
+
+    edgesGroup.append(
+      svgEl("path", {
+        d,
+        stroke: isTaintEdge ? "#d97706" : "#94a3b8",
+        "stroke-width": isTaintEdge ? 2.2 : 1.4,
+        "stroke-opacity": isTaintEdge ? 0.92 : 0.72,
+        "stroke-dasharray": isTaintEdge ? "6 4" : "",
+        "marker-end": isTaintEdge ? "url(#arrow-taint)" : "url(#arrow-std)",
+      })
+    );
   }
+  svg.append(edgesGroup);
 
   // Nodes
+  let selectedRect = null;
   for (const node of nodes) {
     const pos = nodePos.get(node.id);
     if (!pos) continue;
-    const g = svgEl("g", { transform: `translate(${pos.x - 76}, ${pos.y - 20})`, style: "cursor:pointer" });
-    g.append(
-      svgEl("rect", {
-        width: 152,
-        height: 40,
-        rx: 8,
-        fill: nodeColor(node),
-        stroke: taintedAgents.has(node.id) ? "#d97706" : "#e2e8f0",
-        "stroke-width": taintedAgents.has(node.id) ? 2.5 : 1,
-      })
-    );
-    const shortLabel = node.id.length > 20 ? `${node.id.slice(0, 19)}…` : node.id;
-    const txt = svgEl("text", { x: 76, y: 17, "text-anchor": "middle", fill: "#f8fafc", "font-size": 11, "font-weight": 600 });
-    txt.textContent = shortLabel;
-    const sub = svgEl("text", { x: 76, y: 31, "text-anchor": "middle", fill: "#e2e8f0", "font-size": 9.5 });
-    sub.textContent = node.effect ? `${node.kind} (${node.effect})` : node.kind;
+    const isTainted = taintedAgents.has(node.id);
+    const g = svgEl("g", {
+      transform: `translate(${pos.x - halfW}, ${pos.y - halfH})`,
+      class: "ag-graph-node",
+      tabindex: "0",
+      role: "button",
+      "aria-label": node.effect ? `${node.id} (${node.kind}, ${node.effect})` : `${node.id} (${node.kind})`,
+    });
+
+    const title = svgEl("title");
+    title.textContent = node.effect ? `${node.id}\n${node.kind} (${node.effect})` : `${node.id}\n${node.kind}`;
+    g.append(title);
+
+    const rect = svgEl("rect", {
+      width: nodeW,
+      height: nodeH,
+      rx: 8,
+      fill: nodeColor(node),
+      stroke: isTainted ? "#f59e0b" : "#cbd5e1",
+      "stroke-width": isTainted ? 2.5 : 1,
+    });
+    g.append(rect);
+
+    const txt = svgEl("text", {
+      x: halfW,
+      y: 19,
+      "text-anchor": "middle",
+      fill: "#f8fafc",
+      "font-size": 11,
+      "font-weight": 600,
+    });
+    txt.textContent = shortNodeName(node.id);
+
+    const sub = svgEl("text", {
+      x: halfW,
+      y: 33,
+      "text-anchor": "middle",
+      fill: "#e2e8f0",
+      "font-size": 9.5,
+    });
+    sub.textContent = node.effect ? `${node.kind} · ${node.effect}` : node.kind;
     g.append(txt, sub);
-    if (typeof onSelectNode === "function") {
-      g.addEventListener("click", () => onSelectNode(node));
-    }
+
+    const activate = () => {
+      if (selectedRect) {
+        selectedRect.rect.setAttribute("stroke", selectedRect.isTainted ? "#f59e0b" : "#cbd5e1");
+        selectedRect.rect.setAttribute("stroke-width", selectedRect.isTainted ? "2.5" : "1");
+      }
+      rect.setAttribute("stroke", "#0284c7");
+      rect.setAttribute("stroke-width", "3");
+      selectedRect = { rect, isTainted };
+      if (typeof onSelectNode === "function") onSelectNode(node);
+    };
+
+    g.addEventListener("click", activate);
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate();
+      }
+    });
     svg.append(g);
   }
 
   container.append(svg);
+
+  // Compact legend strip
+  const legend = document.createElement("div");
+  legend.className = "ag-graph-legend";
+  for (const item of copy.legend) {
+    const chip = document.createElement("span");
+    chip.className = "ag-legend-item";
+    const swatch = document.createElement("span");
+    swatch.className = item.dashed ? "ag-legend-line" : "ag-legend-dot";
+    swatch.style.setProperty(item.dashed ? "border-top-color" : "background-color", item.color);
+    chip.append(swatch, document.createTextNode(item.label));
+    legend.append(chip);
+  }
+  container.append(legend);
 }
